@@ -7,7 +7,8 @@
     "build": "prisma generate && next build",
     "start": "next start",
     "lint": "eslint",
-    "seed": "npx tsx prisma/seed.ts"
+    "seed": "npx tsx prisma/seed.ts",
+    "seed:models": "npx tsx prisma/seedModels.ts"
   },
   "dependencies": {
     "@prisma/client": "^6.19.3",

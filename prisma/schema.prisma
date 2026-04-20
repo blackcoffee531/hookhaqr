@@ -12,6 +12,14 @@ datasource db {
   url      = env("DATABASE_URL")
 }
 
+model HookahModel {
+  id        String   @id @default(cuid())
+  name      String
+  image     String
+  order     Int      @unique
+  createdAt DateTime @default(now())
+}
+
 model Device {
   id          String    @id @default(cuid())
   name        String

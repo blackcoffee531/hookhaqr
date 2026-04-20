@@ -5,7 +5,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { Plus, QrCode, Loader2, Zap, X, Check, Bell, Pencil } from "lucide-react";
 import MapleLeaf from "@/components/MapleLeaf";
-import { HOOKAH_MODELS, type HookahModel } from "@/lib/hookahModels";
+interface HookahModel { id: string; name: string; image: string; order: number; }
 
 interface Session {
   id: string;
@@ -30,12 +30,14 @@ export default function MasterPage() {
   const [newName, setNewName] = useState("");
   const [adding, setAdding] = useState(false);
   const [pickingModelFor, setPickingModelFor] = useState<Device | null>(null);
+  const [hookahModels, setHookahModels] = useState<HookahModel[]>([]);
 
   const load = () =>
     fetch("/api/devices").then(r => r.json()).then(d => { setDevices(d); setLoading(false); });
 
   useEffect(() => {
     load();
+    fetch("/api/hookah-models").then(r => r.json()).then(setHookahModels);
 
     // Real-time: subscribe to mix request events via SSE
     const es = new EventSource("/api/events");
@@ -240,7 +242,7 @@ export default function MasterPage() {
               </button>
             </div>
             <div className="overflow-y-auto space-y-2">
-              {HOOKAH_MODELS.map(model => (
+              {hookahModels.map(model => (
                 <button
                   key={model.id}
                   onClick={() => assignModel(pickingModelFor, model)}
