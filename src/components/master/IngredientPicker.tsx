@@ -56,6 +56,31 @@ export default function IngredientPicker({ selected, onChange }: Props) {
         })}
       </div>
 
+      {/* Парфюм / Безаромка toggles */}
+      <div className="grid grid-cols-2 gap-2">
+        {[
+          { name: "Парфюм", emoji: "🌸", cat: "soft" },
+          { name: "Безаромка", emoji: "💨", cat: "soft" },
+        ].map(item => {
+          const sel = selected.some(s => s.name === item.name);
+          return (
+            <button
+              key={item.name}
+              type="button"
+              onClick={() => toggle(item.name, item.cat, item.emoji)}
+              className="flex items-center justify-center gap-2 rounded-xl py-3 text-sm font-semibold transition-all active:scale-95 border"
+              style={sel
+                ? { background: "rgba(200,16,46,0.15)", borderColor: "#C8102E", color: "#ff4d6d" }
+                : { background: "rgba(255,255,255,0.05)", borderColor: "rgba(255,255,255,0.1)", color: "rgba(255,255,255,0.5)" }
+              }
+            >
+              <span>{item.emoji}</span>
+              <span>{sel ? "✓ " : ""}{item.name}</span>
+            </button>
+          );
+        })}
+      </div>
+
       {/* Selected chips */}
       {selected.length > 0 && (
         <div className="flex flex-wrap gap-2 pt-2 border-t border-white/8">
