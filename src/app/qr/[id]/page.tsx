@@ -289,7 +289,7 @@ export default function QRPage() {
                 style={{ background: "rgba(255,255,255,0.06)" }}
               >
                 <Heart className="w-4 h-4 text-white/60" />
-                {requestSent ? "✓ Запрос отправлен мастеру" : "Хочу такой же микс"}
+                {requestSent ? "✓ Запрос отправлен мастеру" : "Мой микс подробно"}
               </button>
               {!requestSent && (
                 <p className="text-center text-[11px] text-white/25 px-4">

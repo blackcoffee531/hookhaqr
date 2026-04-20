@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
-import { Plus, QrCode, Loader2, Zap, X, Check, Bell, Pencil } from "lucide-react";
+import { Plus, QrCode, Loader2, Zap, X, Check, Bell, Unlock } from "lucide-react";
 import MapleLeaf from "@/components/MapleLeaf";
 interface HookahModel { id: string; name: string; image: string; order: number; }
 
@@ -52,6 +52,17 @@ export default function MasterPage() {
     return () => es.close();
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const freeDevice = async (device: Device) => {
+    const active = device.sessions[0];
+    if (!active) return;
+    await fetch(`/api/sessions/${active.id}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ isActive: false }),
+    });
+    load();
+  };
 
   const assignModel = async (device: Device, model: HookahModel) => {
     setPickingModelFor(null);
@@ -129,33 +140,25 @@ export default function MasterPage() {
               key={device.id}
               className="rounded-2xl border overflow-hidden"
               style={{
-                borderColor: active ? "rgba(255,255,255,0.1)" : "rgba(255,255,255,0.06)",
-                background: active ? "rgba(255,255,255,0.04)" : "rgba(255,255,255,0.02)",
+                borderColor: active ? "rgba(34,197,94,0.35)" : "rgba(255,255,255,0.06)",
+                background: active ? "rgba(34,197,94,0.06)" : "rgba(255,255,255,0.02)",
               }}
             >
               <div className="flex items-center gap-3 px-4 py-3.5">
-                {/* Hookah photo or status dot */}
-                <div className="shrink-0">
-                  {device.image ? (
-                    <div className="relative w-10 h-10 rounded-xl overflow-hidden border border-white/10"
-                      style={{ background: "rgba(255,255,255,0.04)" }}>
-                      <Image src={device.image} alt={device.hookahModel ?? device.name} fill className="object-contain" />
-                    </div>
-                  ) : (
-                    <div
-                      className="w-2.5 h-2.5 rounded-full"
-                      style={{
-                        background: active ? "#22c55e" : "rgba(255,255,255,0.15)",
-                        boxShadow: active ? "0 0 8px #22c55e99" : "none",
-                      }}
-                    />
-                  )}
-                </div>
+                {/* Hookah photo */}
+                {device.image && (
+                  <div className="relative w-10 h-10 rounded-xl overflow-hidden border border-white/10 shrink-0"
+                    style={{ background: "rgba(255,255,255,0.04)" }}>
+                    <Image src={device.image} alt={device.hookahModel ?? device.name} fill className="object-contain" />
+                  </div>
+                )}
 
                 {/* Info */}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2">
-                    <p className="font-semibold text-sm truncate">{device.name}</p>
+                    <p className="font-semibold text-sm truncate">
+                      {device.hookahModel ?? device.name}
+                    </p>
                     {hasMixRequest && (
                       <span className="shrink-0 flex items-center gap-1 text-[10px] font-bold px-1.5 py-0.5 rounded-full"
                         style={{ background: "rgba(200,16,46,0.2)", color: "#ff4d6d", border: "1px solid rgba(200,16,46,0.3)" }}>
@@ -164,11 +167,9 @@ export default function MasterPage() {
                       </span>
                     )}
                   </div>
-                  {device.hookahModel && (
-                    <p className="text-[11px] text-white/50 truncate">{device.hookahModel}</p>
-                  )}
+                  <p className="text-[11px] text-white/35 truncate">{device.name}</p>
                   {active ? (
-                    <p className="text-xs text-white/35 mt-0.5 truncate">
+                    <p className="text-xs text-emerald-400/70 mt-0.5 truncate">
                       {STRENGTH_LABEL[active.strength] ?? active.strength}
                       {active.description ? ` · ${active.description}` : ""}
                     </p>
@@ -179,13 +180,16 @@ export default function MasterPage() {
 
                 {/* Actions */}
                 <div className="flex items-center gap-1.5 shrink-0">
-                  <button
-                    onClick={() => setPickingModelFor(device)}
-                    className="p-2 rounded-xl transition-colors"
-                    style={{ background: "rgba(255,255,255,0.06)" }}
-                  >
-                    <Pencil className="w-4 h-4 text-white/40" />
-                  </button>
+                  {active && (
+                    <button
+                      onClick={() => freeDevice(device)}
+                      className="p-2 rounded-xl transition-colors"
+                      style={{ background: "rgba(255,255,255,0.06)" }}
+                      title="Освободить кальян"
+                    >
+                      <Unlock className="w-4 h-4 text-white/40" />
+                    </button>
+                  )}
                   <Link
                     href={`/qr/${device.id}`}
                     target="_blank"
