@@ -1,0 +1,35 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+
+export async function POST(req: Request) {
+  const { deviceId, strength, description, mixNotes, ingredients } = await req.json();
+
+  if (!deviceId || !strength || !ingredients?.length) {
+    return NextResponse.json(
+      { error: "deviceId, strength и ingredients обязательны" },
+      { status: 400 }
+    );
+  }
+
+  // Деактивируем предыдущие сессии устройства
+  await prisma.session.updateMany({
+    where: { deviceId, isActive: true },
+    data: { isActive: false },
+  });
+
+  const session = await prisma.session.create({
+    data: {
+      deviceId,
+      strength,
+      description: description?.trim() || null,
+      mixNotes: mixNotes?.trim() || null,
+      ingredients: JSON.stringify(ingredients),
+      isActive: true,
+    },
+  });
+
+  return NextResponse.json(
+    { ...session, ingredients: JSON.parse(session.ingredients) },
+    { status: 201 }
+  );
+}

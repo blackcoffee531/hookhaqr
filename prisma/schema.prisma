@@ -1,0 +1,36 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider      = "prisma-client"
+  output        = "../src/generated/prisma"
+  binaryTargets = ["native", "darwin", "darwin-arm64"]
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Device {
+  id          String    @id @default(cuid())
+  name        String
+  hookahModel String?
+  image       String?
+  createdAt   DateTime  @default(now())
+  sessions    Session[]
+}
+
+model Session {
+  id          String   @id @default(cuid())
+  deviceId    String
+  device      Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  strength     String   // light | below_medium | medium | above_medium | strong
+  description  String?
+  mixNotes     String?
+  ingredients  String   // JSON array of { name, category, emoji }
+  isActive     Boolean  @default(true)
+  mixRequested Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}

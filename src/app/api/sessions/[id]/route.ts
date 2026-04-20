@@ -1,0 +1,61 @@
+import { NextResponse } from "next/server";
+import { prisma } from "@/lib/prisma";
+import { sseEmitter } from "@/lib/sse";
+
+export async function GET(
+  _req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params;
+  const session = await prisma.session.findUnique({
+    where: { id },
+    include: { device: true },
+  });
+  if (!session) return NextResponse.json({ error: "Не найдено" }, { status: 404 });
+  return NextResponse.json({
+    ...session,
+    ingredients: JSON.parse(session.ingredients),
+  });
+}
+
+export async function PUT(
+  req: Request,
+  { params }: { params: Promise<{ id: string }> }
+) {
+  const { id } = await params;
+  const body = await req.json();
+  const { strength, description, mixNotes, ingredients, isActive, mixRequested } = body;
+
+  const session = await prisma.session.update({
+    where: { id },
+    data: {
+      ...(strength !== undefined && { strength }),
+      ...(description !== undefined && { description }),
+      ...(mixNotes !== undefined && { mixNotes }),
+      ...(ingredients !== undefined && { ingredients: JSON.stringify(ingredients) }),
+      ...(isActive !== undefined && { isActive }),
+      ...(mixRequested !== undefined && { mixRequested }),
+    },
+  });
+
+  if (mixRequested === true) {
+    sseEmitter.emit("mix_requested", {
+      type: "mix_requested",
+      deviceId: session.deviceId,
+      sessionId: session.id,
+    });
+  }
+
+  if (mixNotes !== undefined && mixNotes !== null) {
+    sseEmitter.emit("recipe_ready", {
+      type: "recipe_ready",
+      deviceId: session.deviceId,
+      sessionId: session.id,
+    });
+  }
+
+  return NextResponse.json({
+    ...session,
+    ingredients: JSON.parse(session.ingredients),
+  });
+}
