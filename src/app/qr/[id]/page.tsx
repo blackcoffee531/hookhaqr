@@ -254,7 +254,7 @@ export default function QRPage() {
           <button
             onClick={() => {
               setTipTapped(true);
-              window.open("https://netmonet.co", "_blank");
+              window.open("https://netmonet.co/qr/841432/tip?o=6", "_blank");
               setTimeout(() => setTipTapped(false), 2000);
             }}
             className="relative w-full flex items-center justify-center gap-2.5 rounded-2xl py-4 font-bold text-base overflow-hidden transition-transform active:scale-[0.97]"

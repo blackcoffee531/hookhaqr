@@ -11,6 +11,7 @@
     "seed:models": "npx tsx prisma/seedModels.ts"
   },
   "dependencies": {
+    "@anthropic-ai/claude-code": "^2.1.116",
     "@prisma/client": "^6.19.3",
     "framer-motion": "^12.38.0",
     "lucide-react": "^1.8.0",
