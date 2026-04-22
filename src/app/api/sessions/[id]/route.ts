@@ -39,6 +39,14 @@ export async function PUT(
     },
   });
 
+  if (isActive === false) {
+    sseEmitter.emit("session_created", {
+      type: "session_created",
+      deviceId: session.deviceId,
+      sessionId: session.id,
+    });
+  }
+
   if (mixRequested === true) {
     sseEmitter.emit("mix_requested", {
       type: "mix_requested",

@@ -20,6 +20,7 @@ export async function GET() {
 
       sseEmitter.on("mix_requested", handler);
       sseEmitter.on("recipe_ready", handler);
+      sseEmitter.on("session_created", handler);
 
       // Heartbeat every 25 s to keep the connection alive through proxies
       const heartbeat = setInterval(() => {
@@ -33,6 +34,7 @@ export async function GET() {
       cleanup = () => {
         sseEmitter.off("mix_requested", handler);
         sseEmitter.off("recipe_ready", handler);
+        sseEmitter.off("session_created", handler);
         clearInterval(heartbeat);
       };
     },
