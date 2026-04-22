@@ -39,22 +39,22 @@ export default function MasterDevicePage() {
   const [mixNotes, setMixNotes] = useState("");
   const [showNotes, setShowNotes] = useState(false);
   const [loading, setLoading] = useState(false);
-  const [success, setSuccess] = useState<false | "done" | "order">(false);
+  const [success, setSuccess] = useState(false);
 
   useEffect(() => {
     fetch(`/api/devices/${id}`).then(r => r.json()).then(setDevice);
   }, [id]);
 
-  const handleSubmit = async (isPending = false) => {
+  const handleSubmit = async () => {
     if (!ingredients.length) return;
     setLoading(true);
     try {
       await fetch("/api/sessions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ deviceId: id, strength, ingredients, description, mixNotes, isPending }),
+        body: JSON.stringify({ deviceId: id, strength, ingredients, description, mixNotes }),
       });
-      setSuccess(isPending ? "order" : "done");
+      setSuccess(true);
       setTimeout(() => router.push("/master"), 1600);
     } finally {
       setLoading(false);
@@ -69,23 +69,11 @@ export default function MasterDevicePage() {
 
   if (success) return (
     <div className="min-h-screen bg-[#070709] flex flex-col items-center justify-center gap-5 px-8 text-center">
-      {success === "order" ? (
-        <>
-          <CheckCircle2 className="w-16 h-16 text-amber-400" strokeWidth={1.5} />
-          <div>
-            <p className="text-white text-xl font-bold">Заказ передан!</p>
-            <p className="text-white/35 text-sm mt-1">Второй мастер уже видит состав</p>
-          </div>
-        </>
-      ) : (
-        <>
-          <CheckCircle2 className="w-16 h-16 text-emerald-400" strokeWidth={1.5} />
-          <div>
-            <p className="text-white text-xl font-bold">Готово!</p>
-            <p className="text-white/35 text-sm mt-1">Гость уже видит информацию</p>
-          </div>
-        </>
-      )}
+      <CheckCircle2 className="w-16 h-16 text-emerald-400" strokeWidth={1.5} />
+      <div>
+        <p className="text-white text-xl font-bold">Готово!</p>
+        <p className="text-white/35 text-sm mt-1">Гость уже видит информацию</p>
+      </div>
     </div>
   );
 
@@ -197,40 +185,23 @@ export default function MasterDevicePage() {
           )}
         </div>
 
-        {/* Bottom padding for button */}
         <div className="h-20" />
       </div>
 
       {/* Submit — fixed bottom */}
       <div className="fixed bottom-0 left-0 right-0 px-4 pb-8 pt-4"
         style={{ background: "linear-gradient(to top, #070709 70%, transparent)" }}>
-        <div className="flex gap-2">
-          {/* Передать в работу */}
-          <button
-            onClick={() => handleSubmit(true)}
-            disabled={!ingredients.length || loading}
-            className="flex-1 flex items-center justify-center gap-1.5 rounded-2xl py-4 font-bold text-sm text-white transition-all active:scale-[0.98] disabled:opacity-35"
-            style={{
-              background: ingredients.length ? "rgba(245,158,11,0.2)" : "rgba(255,255,255,0.06)",
-              border: ingredients.length ? "1px solid rgba(245,158,11,0.45)" : "1px solid rgba(255,255,255,0.08)",
-              color: ingredients.length ? "#fbbf24" : "rgba(255,255,255,0.3)",
-            }}
-          >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Передать в работу"}
-          </button>
-          {/* Готово сейчас */}
-          <button
-            onClick={() => handleSubmit(false)}
-            disabled={!ingredients.length || loading}
-            className="flex-1 flex items-center justify-center gap-2 rounded-2xl py-4 font-bold text-sm text-white transition-all active:scale-[0.98] disabled:opacity-35"
-            style={{
-              background: ingredients.length ? "#C8102E" : "rgba(255,255,255,0.1)",
-              boxShadow: ingredients.length ? "0 4px 25px #C8102E55" : "none",
-            }}
-          >
-            {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><MapleLeaf className="text-lg" /> Готово</>}
-          </button>
-        </div>
+        <button
+          onClick={handleSubmit}
+          disabled={!ingredients.length || loading}
+          className="w-full flex items-center justify-center gap-2 rounded-2xl py-4 font-bold text-sm text-white transition-all active:scale-[0.98] disabled:opacity-35"
+          style={{
+            background: ingredients.length ? "#C8102E" : "rgba(255,255,255,0.1)",
+            boxShadow: ingredients.length ? "0 4px 25px #C8102E55" : "none",
+          }}
+        >
+          {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : <><MapleLeaf className="text-lg" /> Готово</>}
+        </button>
       </div>
     </div>
   );

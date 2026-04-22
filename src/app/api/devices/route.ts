@@ -10,7 +10,7 @@ export async function GET() {
   const devices = await prisma.device.findMany({
     include: {
       sessions: {
-        where: { OR: [{ isActive: true }, { isPending: true }] },
+        where: { isActive: true },
         orderBy: { createdAt: "desc" },
       },
     },

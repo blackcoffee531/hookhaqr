@@ -14,7 +14,6 @@ interface Session {
   description: string | null;
   mixRequested: boolean;
   isActive: boolean;
-  isPending: boolean;
   ingredients: Ingredient[];
 }
 interface Device { id: string; name: string; sessions: Session[]; }
@@ -72,7 +71,7 @@ export default function MasterPage() {
     es.onmessage = (e) => {
       try {
         const data = JSON.parse(e.data);
-        if (data.type === "mix_requested" || data.type === "new_order") load();
+        if (data.type === "mix_requested" || data.type === "session_created") load();
       } catch { /* ignore */ }
     };
     return () => es.close();
@@ -80,19 +79,9 @@ export default function MasterPage() {
   }, []);
 
   const openPanel = (device: Device) => {
-    const s = device.sessions.find(s => s.isActive || s.isPending) ?? null;
+    const s = device.sessions.find(s => s.isActive) ?? null;
     setPanelDevice(device);
     setPanelSession(s);
-  };
-
-  const activatePending = async (session: Session) => {
-    await fetch(`/api/sessions/${session.id}`, {
-      method: "PUT",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ isPending: false, isActive: true }),
-    });
-    closePanel();
-    load();
   };
 
   const closePanel = () => { setPanelDevice(null); setPanelSession(null); };
@@ -124,7 +113,6 @@ export default function MasterPage() {
   };
 
   const activeCount = devices.filter(d => d.sessions.some(s => s.isActive)).length;
-  const pendingOrders = devices.filter(d => d.sessions.some(s => s.isPending));
   const mixRequestCount = devices.filter(d => d.sessions.some(s => s.mixRequested)).length;
 
   const grouped = panelSession?.ingredients.reduce<Record<string, Ingredient[]>>((acc, ing) => {
@@ -171,70 +159,6 @@ export default function MasterPage() {
         </div>
       </div>
 
-      {/* Pending orders queue */}
-      <AnimatePresence>
-        {pendingOrders.length > 0 && (
-          <motion.div
-            initial={{ opacity: 0, y: -12 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -12 }}
-            className="mx-5 mb-4 rounded-2xl border overflow-hidden"
-            style={{ background: "rgba(245,158,11,0.07)", borderColor: "rgba(245,158,11,0.35)" }}
-          >
-            <div className="flex items-center gap-2 px-4 py-3 border-b" style={{ borderColor: "rgba(245,158,11,0.2)" }}>
-              <span className="text-base">🔔</span>
-              <p className="text-sm font-bold text-amber-400">
-                {pendingOrders.length === 1 ? "Новый заказ" : `${pendingOrders.length} новых заказа`}
-              </p>
-            </div>
-            <div className="divide-y" style={{ borderColor: "rgba(245,158,11,0.15)" }}>
-              {pendingOrders.map(device => {
-                const s = device.sessions.find(s => s.isPending)!;
-                const cfg = STRENGTH_CONFIG[s.strength];
-                const ingGrouped = s.ingredients.reduce<Record<string, Ingredient[]>>((acc, ing) => {
-                  if (!acc[ing.category]) acc[ing.category] = [];
-                  acc[ing.category].push(ing);
-                  return acc;
-                }, {});
-                return (
-                  <div key={device.id} className="px-4 py-3">
-                    <div className="flex items-center justify-between mb-2">
-                      <div className="flex items-center gap-2">
-                        <span className="font-black text-amber-400">QR №{extractNum(device.name)}</span>
-                        <span className="px-2 py-0.5 rounded-full text-[11px] font-bold border"
-                          style={{ background: `${cfg?.color}22`, borderColor: `${cfg?.color}44`, color: cfg?.color }}>
-                          {cfg?.emoji} {STRENGTH_LABEL[s.strength]}
-                        </span>
-                      </div>
-                      <button
-                        onClick={() => activatePending(s)}
-                        className="px-3 py-1.5 rounded-xl text-xs font-bold transition-all active:scale-95"
-                        style={{ background: "rgba(34,197,94,0.2)", color: "#4ade80", border: "1px solid rgba(34,197,94,0.4)" }}
-                      >
-                        Начать ✓
-                      </button>
-                    </div>
-                    {s.description && (
-                      <p className="text-white/45 text-xs mb-2">{s.description}</p>
-                    )}
-                    <div className="flex flex-wrap gap-1">
-                      {Object.entries(ingGrouped).map(([catId, items]) => {
-                        const style = CATEGORY_STYLE[catId] ?? CATEGORY_STYLE.fresh;
-                        return items.map(ing => (
-                          <span key={ing.name}
-                            className="rounded-full px-2 py-0.5 text-[11px] font-medium border"
-                            style={{ background: style.bg, borderColor: style.border, color: style.color }}>
-                            {ing.name}
-                          </span>
-                        ));
-                      })}
-                    </div>
-                  </div>
-                );
-              })}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
       {/* Grid */}
       <div className="px-5 pb-10">
         {loading ? (
@@ -245,7 +169,6 @@ export default function MasterPage() {
           <div className="grid grid-cols-5 gap-2">
             {devices.map(device => {
               const active = device.sessions.find(s => s.isActive);
-              const pending = device.sessions.find(s => s.isPending);
               const hasMixRequest = active?.mixRequested;
 
               let borderColor = "#C8102E";
@@ -256,9 +179,6 @@ export default function MasterPage() {
               } else if (active) {
                 borderColor = "rgba(34,197,94,0.7)";
                 bgColor = "rgba(34,197,94,0.08)";
-              } else if (pending) {
-                borderColor = "rgba(245,158,11,0.7)";
-                bgColor = "rgba(245,158,11,0.08)";
               }
 
               return (
@@ -270,7 +190,7 @@ export default function MasterPage() {
                   {/* Tap area */}
                   {hasMixRequest ? (
                     <Link href={`/master/${device.id}/recipe`} className="absolute inset-0 z-0" />
-                  ) : (active || pending) ? (
+                  ) : active ? (
                     <button className="absolute inset-0 z-0" onClick={() => openPanel(device)} />
                   ) : (
                     <Link href={`/master/${device.id}`} className="absolute inset-0 z-0" />
@@ -288,16 +208,16 @@ export default function MasterPage() {
                   {/* Number + status */}
                   <div className="flex-1 flex flex-col items-center justify-center pointer-events-none px-1">
                     <span className="text-[8px] font-semibold uppercase tracking-wide leading-none mb-0.5"
-                      style={{ color: hasMixRequest ? "#ff4d6d" : active ? "rgba(74,222,128,0.6)" : pending ? "rgba(251,191,36,0.7)" : "rgba(255,255,255,0.25)" }}>
+                      style={{ color: hasMixRequest ? "#ff4d6d" : active ? "rgba(74,222,128,0.6)" : "rgba(255,255,255,0.25)" }}>
                       QR
                     </span>
                     <span className="text-xl font-black tracking-tight leading-none"
-                      style={{ color: hasMixRequest ? "#ff4d6d" : active ? "#4ade80" : pending ? "#fbbf24" : "rgba(255,255,255,0.9)" }}>
+                      style={{ color: hasMixRequest ? "#ff4d6d" : active ? "#4ade80" : "rgba(255,255,255,0.9)" }}>
                       №{extractNum(device.name)}
                     </span>
                     <span className="text-[8px] font-medium text-center leading-tight mt-0.5 px-0.5"
-                      style={{ color: hasMixRequest ? "#ff4d6d" : active ? "rgba(74,222,128,0.7)" : pending ? "rgba(251,191,36,0.7)" : "rgba(255,255,255,0.2)" }}>
-                      {hasMixRequest ? "Рецепт" : active ? (STRENGTH_LABEL[active.strength] ?? active.strength) : pending ? "В работе" : "Свободен"}
+                      style={{ color: hasMixRequest ? "#ff4d6d" : active ? "rgba(74,222,128,0.7)" : "rgba(255,255,255,0.2)" }}>
+                      {hasMixRequest ? "Рецепт" : active ? (STRENGTH_LABEL[active.strength] ?? active.strength) : "Свободен"}
                     </span>
                   </div>
 
@@ -356,27 +276,11 @@ export default function MasterPage() {
                       {panelCfg.emoji} {STRENGTH_LABEL[panelSession.strength]}
                     </span>
                   )}
-                  {panelSession?.isPending && (
-                    <span className="px-2 py-0.5 rounded-full text-[10px] font-bold"
-                      style={{ background: "rgba(245,158,11,0.2)", color: "#fbbf24", border: "1px solid rgba(245,158,11,0.4)" }}>
-                      В работе
-                    </span>
-                  )}
                 </div>
                 <button onClick={closePanel} className="p-2 rounded-full" style={{ background: "rgba(255,255,255,0.07)" }}>
                   <X className="w-4 h-4 text-white/50" />
                 </button>
               </div>
-              {panelSession?.isPending && (
-                <button
-                  onClick={() => activatePending(panelSession)}
-                  className="w-full flex items-center justify-center gap-2 rounded-2xl py-3 mb-4 font-bold text-sm transition-all active:scale-[0.98]"
-                  style={{ background: "rgba(34,197,94,0.15)", color: "#4ade80", border: "1px solid rgba(34,197,94,0.4)" }}
-                >
-                  Кальян готов — повесить QR ✓
-                </button>
-              )}
-
               {!panelSession ? (
                 <div className="flex justify-center py-4">
                   <Loader2 className="w-5 h-5 text-white/30 animate-spin" />
