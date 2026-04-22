@@ -1,9 +1,13 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 
+function extractNum(name: string) {
+  const m = name.match(/(\d+)/);
+  return m ? parseInt(m[1], 10) : 0;
+}
+
 export async function GET() {
   const devices = await prisma.device.findMany({
-    orderBy: { name: "asc" },
     include: {
       sessions: {
         where: { isActive: true },
@@ -12,6 +16,7 @@ export async function GET() {
       },
     },
   });
+  devices.sort((a, b) => extractNum(a.name) - extractNum(b.name));
   return NextResponse.json(devices);
 }
 

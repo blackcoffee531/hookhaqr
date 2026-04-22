@@ -11,6 +11,10 @@ import MapleLeaf from "@/components/MapleLeaf";
 
 interface Device { id: string; name: string; }
 
+function qrLabel(name: string) {
+  return name.startsWith("QR ") ? `#${name.slice(3)}` : name;
+}
+
 export default function MasterDevicePage() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
@@ -87,7 +91,7 @@ export default function MasterDevicePage() {
             <span className="text-xs text-white/35 uppercase tracking-widest">Canada Bar</span>
           </div>
         </div>
-        <h1 className="text-2xl font-bold pl-1">{device.name}</h1>
+        <h1 className="text-2xl font-bold pl-1">QR-код {qrLabel(device.name)}</h1>
       </div>
 
       {/* Form */}

@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { Heart, ScrollText, X, ExternalLink, Wind } from "lucide-react";
-import Image from "next/image";
 import { INGREDIENT_CATEGORIES } from "@/lib/ingredients";
 import MapleLeaf from "@/components/MapleLeaf";
 
@@ -13,7 +12,6 @@ interface Session {
   id: string; strength: string; description: string | null;
   mixNotes: string | null; ingredients: Ingredient[]; createdAt: string;
 }
-interface Device { id: string; name: string; hookahModel: string | null; image: string | null; }
 
 const STRENGTH_CONFIG: Record<string, {
   label: string; emoji: string;
@@ -30,7 +28,6 @@ const STRENGTH_CONFIG: Record<string, {
 export default function QRPage() {
   const { id } = useParams<{ id: string }>();
   const [session, setSession] = useState<Session | null>(null);
-  const [device, setDevice] = useState<Device | null>(null);
   const [loading, setLoading] = useState(true);
   const [sessionId, setSessionId] = useState<string | null>(null);
   const [showRecipe, setShowRecipe] = useState(false);
@@ -43,7 +40,6 @@ export default function QRPage() {
       .then(r => r.json())
       .then(d => {
         setSession(d.session);
-        setDevice(d.device);
         setSessionId(d.session?.id ?? null);
         setLoading(false);
       });
@@ -153,54 +149,29 @@ export default function QRPage() {
           </div>
         </motion.div>
 
-        {/* Hookah photo + info row */}
+        {/* Strength + description */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ delay: 0.1, duration: 0.45 }}
-          className="flex gap-4 items-stretch mb-5"
+          className="flex flex-col gap-3 mb-5"
         >
-          {/* Photo */}
-          {device?.image ? (
-            <div
-              className="relative shrink-0 w-[140px] rounded-2xl overflow-hidden border border-white/10"
-              style={{ background: "rgba(255,255,255,0.04)", minHeight: 180 }}
-            >
-              <Image
-                src={device.image}
-                alt={device.hookahModel ?? device.name}
-                fill
-                className="object-contain"
-              />
-            </div>
-          ) : null}
-
-          {/* Info */}
-          <div className="flex flex-col justify-center gap-3 flex-1">
-            <div>
-              <p className="text-white/35 text-[11px] uppercase tracking-widest mb-0.5">{device?.name}</p>
-              {device?.hookahModel && (
-                <p className="text-white text-xl font-bold leading-tight">{device.hookahModel}</p>
-              )}
-            </div>
-
-            {session.description && (
-              <p className="text-white/60 text-sm leading-snug">{session.description}</p>
-            )}
-
-            {/* Strength badge */}
-            <div
-              className="self-start px-3 py-1.5 rounded-full text-xs font-bold tracking-wide border"
-              style={{
-                background: `${cfg?.badgeColor}22`,
-                borderColor: `${cfg?.badgeColor}55`,
-                color: cfg?.badgeColor,
-                boxShadow: `0 0 14px ${cfg?.badgeColor}33`,
-              }}
-            >
-              {cfg?.emoji} {cfg?.label}
-            </div>
+          {/* Strength badge */}
+          <div
+            className="self-start px-3 py-1.5 rounded-full text-xs font-bold tracking-wide border"
+            style={{
+              background: `${cfg?.badgeColor}22`,
+              borderColor: `${cfg?.badgeColor}55`,
+              color: cfg?.badgeColor,
+              boxShadow: `0 0 14px ${cfg?.badgeColor}33`,
+            }}
+          >
+            {cfg?.emoji} {cfg?.label}
           </div>
+
+          {session.description && (
+            <p className="text-white/60 text-sm leading-snug">{session.description}</p>
+          )}
         </motion.div>
 
         {/* Ingredients card */}
