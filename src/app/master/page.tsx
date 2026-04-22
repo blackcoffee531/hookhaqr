@@ -14,6 +14,7 @@ interface Session {
   description: string | null;
   mixRequested: boolean;
   isActive: boolean;
+  isPending: boolean;
   ingredients: Ingredient[];
 }
 interface Device { id: string; name: string; sessions: Session[]; }
@@ -82,6 +83,13 @@ export default function MasterPage() {
     const s = device.sessions.find(s => s.isActive) ?? null;
     setPanelDevice(device);
     setPanelSession(s);
+    if (s?.isPending) {
+      fetch(`/api/sessions/${s.id}`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ isPending: false }),
+      }).then(() => load());
+    }
   };
 
   const closePanel = () => { setPanelDevice(null); setPanelSession(null); };
@@ -169,6 +177,7 @@ export default function MasterPage() {
           <div className="grid grid-cols-5 gap-2">
             {devices.map(device => {
               const active = device.sessions.find(s => s.isActive);
+              const isNew = active?.isPending;
               const hasMixRequest = active?.mixRequested;
 
               let borderColor = "#C8102E";
@@ -176,6 +185,9 @@ export default function MasterPage() {
               if (hasMixRequest) {
                 borderColor = "#C8102E";
                 bgColor = "rgba(200,16,46,0.15)";
+              } else if (isNew) {
+                borderColor = "rgba(251,146,60,0.9)";
+                bgColor = "rgba(251,146,60,0.1)";
               } else if (active) {
                 borderColor = "rgba(34,197,94,0.7)";
                 bgColor = "rgba(34,197,94,0.08)";
@@ -208,16 +220,16 @@ export default function MasterPage() {
                   {/* Number + status */}
                   <div className="flex-1 flex flex-col items-center justify-center pointer-events-none px-1">
                     <span className="text-[8px] font-semibold uppercase tracking-wide leading-none mb-0.5"
-                      style={{ color: hasMixRequest ? "#ff4d6d" : active ? "rgba(74,222,128,0.6)" : "rgba(255,255,255,0.25)" }}>
+                      style={{ color: hasMixRequest ? "#ff4d6d" : isNew ? "rgba(251,146,60,0.8)" : active ? "rgba(74,222,128,0.6)" : "rgba(255,255,255,0.25)" }}>
                       QR
                     </span>
                     <span className="text-xl font-black tracking-tight leading-none"
-                      style={{ color: hasMixRequest ? "#ff4d6d" : active ? "#4ade80" : "rgba(255,255,255,0.9)" }}>
+                      style={{ color: hasMixRequest ? "#ff4d6d" : isNew ? "#fb923c" : active ? "#4ade80" : "rgba(255,255,255,0.9)" }}>
                       №{extractNum(device.name)}
                     </span>
                     <span className="text-[8px] font-medium text-center leading-tight mt-0.5 px-0.5"
-                      style={{ color: hasMixRequest ? "#ff4d6d" : active ? "rgba(74,222,128,0.7)" : "rgba(255,255,255,0.2)" }}>
-                      {hasMixRequest ? "Рецепт" : active ? (STRENGTH_LABEL[active.strength] ?? active.strength) : "Свободен"}
+                      style={{ color: hasMixRequest ? "#ff4d6d" : isNew ? "rgba(251,146,60,0.8)" : active ? "rgba(74,222,128,0.7)" : "rgba(255,255,255,0.2)" }}>
+                      {hasMixRequest ? "Рецепт" : isNew ? "Новый" : active ? (STRENGTH_LABEL[active.strength] ?? active.strength) : "Свободен"}
                     </span>
                   </div>
 

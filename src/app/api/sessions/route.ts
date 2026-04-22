@@ -25,6 +25,7 @@ export async function POST(req: Request) {
       mixNotes: mixNotes?.trim() || null,
       ingredients: JSON.stringify(ingredients),
       isActive: true,
+      isPending: true,
     },
   });
 
