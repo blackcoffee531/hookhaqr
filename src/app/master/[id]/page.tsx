@@ -49,11 +49,18 @@ export default function MasterDevicePage() {
     if (!ingredients.length) return;
     setLoading(true);
     try {
-      await fetch("/api/sessions", {
+      const res = await fetch("/api/sessions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ deviceId: id, strength, ingredients, description, mixNotes }),
       });
+      const session = await res.json();
+      // Mark as "created on this device" so master page shows green, not orange
+      try {
+        const mine = JSON.parse(localStorage.getItem("mySessionIds") || "[]");
+        mine.push(session.id);
+        localStorage.setItem("mySessionIds", JSON.stringify(mine.slice(-100)));
+      } catch { /* ignore */ }
       setSuccess(true);
       setTimeout(() => router.push("/master"), 1600);
     } finally {

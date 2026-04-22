@@ -120,6 +120,10 @@ export default function MasterPage() {
     load();
   };
 
+  const mySessionIds: string[] = (() => {
+    try { return JSON.parse(localStorage.getItem("mySessionIds") || "[]"); } catch { return []; }
+  })();
+
   const activeCount = devices.filter(d => d.sessions.some(s => s.isActive)).length;
   const mixRequestCount = devices.filter(d => d.sessions.some(s => s.mixRequested)).length;
 
@@ -177,7 +181,7 @@ export default function MasterPage() {
           <div className="grid grid-cols-5 gap-2">
             {devices.map(device => {
               const active = device.sessions.find(s => s.isActive);
-              const isNew = active?.isPending;
+              const isNew = active?.isPending && !mySessionIds.includes(active.id);
               const hasMixRequest = active?.mixRequested;
 
               let borderColor = "#C8102E";
