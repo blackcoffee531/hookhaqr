@@ -38,6 +38,7 @@ model Session {
   mixNotes     String?
   ingredients  String   // JSON array of { name, category, emoji }
   isActive     Boolean  @default(true)
+  isPending    Boolean  @default(false)
   mixRequested Boolean  @default(false)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt

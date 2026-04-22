@@ -10,14 +10,20 @@ export async function GET() {
   const devices = await prisma.device.findMany({
     include: {
       sessions: {
-        where: { isActive: true },
-        take: 1,
+        where: { OR: [{ isActive: true }, { isPending: true }] },
         orderBy: { createdAt: "desc" },
       },
     },
   });
   devices.sort((a, b) => extractNum(a.name) - extractNum(b.name));
-  return NextResponse.json(devices);
+
+  return NextResponse.json(devices.map(d => ({
+    ...d,
+    sessions: d.sessions.map(s => ({
+      ...s,
+      ingredients: JSON.parse(s.ingredients as string),
+    })),
+  })));
 }
 
 export async function POST(req: Request) {

@@ -24,7 +24,7 @@ export async function PUT(
 ) {
   const { id } = await params;
   const body = await req.json();
-  const { strength, description, mixNotes, ingredients, isActive, mixRequested } = body;
+  const { strength, description, mixNotes, ingredients, isActive, isPending, mixRequested } = body;
 
   const session = await prisma.session.update({
     where: { id },
@@ -34,6 +34,7 @@ export async function PUT(
       ...(mixNotes !== undefined && { mixNotes }),
       ...(ingredients !== undefined && { ingredients: JSON.stringify(ingredients) }),
       ...(isActive !== undefined && { isActive }),
+      ...(isPending !== undefined && { isPending }),
       ...(mixRequested !== undefined && { mixRequested }),
     },
   });
