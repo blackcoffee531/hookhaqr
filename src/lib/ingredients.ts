@@ -105,6 +105,25 @@ export const INGREDIENT_CATEGORIES: IngredientCategory[] = [
       "Буратино", "Лавандовый тоник", "Квас",
     ],
   },
+  {
+    id: "spicy",
+    name: "Пряные",
+    emoji: "🌶️",
+    color: "from-orange-600/20 to-red-600/20",
+    ingredients: [
+      "Корица", "Гвоздика", "Имбирь", "Кашмир", "Кинза", "Перец",
+    ],
+  },
+  {
+    id: "floral",
+    name: "Цветочные",
+    emoji: "🌸",
+    color: "from-pink-400/20 to-rose-400/20",
+    ingredients: [
+      "Одуванчик", "Лаванда", "Роза", "Пионы", "Цветы франжипани",
+      "Цветущий сад", "Фиалка", "Жасмин", "Лотос",
+    ],
+  },
 ];
 
 export const ALL_INGREDIENTS: Ingredient[] = INGREDIENT_CATEGORIES.flatMap(
