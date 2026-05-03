@@ -3,7 +3,7 @@ import { prisma } from "@/lib/prisma";
 import { sseEmitter } from "@/lib/sse";
 
 export async function POST(req: Request) {
-  const { deviceId, strength, description, mixNotes, ingredients } = await req.json();
+  const { deviceId, strength, description, mixNotes, ingredients, tableNumber } = await req.json();
 
   if (!deviceId || !strength || !ingredients?.length) {
     return NextResponse.json(
@@ -23,6 +23,7 @@ export async function POST(req: Request) {
       strength,
       description: description?.trim() || null,
       mixNotes: mixNotes?.trim() || null,
+      tableNumber: tableNumber?.trim() || null,
       ingredients: JSON.stringify(ingredients),
       isActive: true,
       isPending: true,

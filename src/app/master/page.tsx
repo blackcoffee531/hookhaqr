@@ -3,50 +3,107 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, QrCode, Loader2, X, Check, Bell, Unlock } from "lucide-react";
+import { Plus, QrCode, Loader2, X, Check, Bell, Unlock, BellRing } from "lucide-react";
 import { INGREDIENT_CATEGORIES } from "@/lib/ingredients";
 import MapleLeaf from "@/components/MapleLeaf";
 
-interface Ingredient { name: string; category: string; emoji: string; }
+interface Ingredient {
+  name: string;
+  category: string;
+  emoji: string;
+}
 interface Session {
   id: string;
   strength: string;
   description: string | null;
+  tableNumber: string | null;
   mixRequested: boolean;
+  masterCalled: boolean;
   isActive: boolean;
   isPending: boolean;
   ingredients: Ingredient[];
 }
-interface Device { id: string; name: string; sessions: Session[]; }
+interface Device {
+  id: string;
+  name: string;
+  sessions: Session[];
+}
 
 const STRENGTH_LABEL: Record<string, string> = {
-  light:        "Лёгкий",
+  light: "Лёгкий",
   below_medium: "Ниже среднего",
-  medium:       "Средний",
+  medium: "Средний",
   above_medium: "Выше среднего",
-  strong:       "Крепкий",
+  strong: "Крепкий",
 };
 
 const STRENGTH_CONFIG: Record<string, { emoji: string; color: string }> = {
-  light:        { emoji: "🌿", color: "#10b981" },
+  light: { emoji: "🌿", color: "#10b981" },
   below_medium: { emoji: "🍃", color: "#14b8a6" },
-  medium:       { emoji: "⚡", color: "#C8102E" },
+  medium: { emoji: "⚡", color: "#C8102E" },
   above_medium: { emoji: "🔥", color: "#f97316" },
-  strong:       { emoji: "💀", color: "#a855f7" },
+  strong: { emoji: "💀", color: "#a855f7" },
 };
 
-const CATEGORY_STYLE: Record<string, { bg: string; border: string; color: string }> = {
-  berries:  { bg: "rgba(236,72,153,0.12)",  border: "rgba(236,72,153,0.3)",  color: "#f472b6" },
-  fruits:   { bg: "rgba(249,115,22,0.12)",  border: "rgba(249,115,22,0.3)",  color: "#fb923c" },
-  herbal:   { bg: "rgba(34,197,94,0.12)",   border: "rgba(34,197,94,0.3)",   color: "#4ade80" },
-  alcohol:  { bg: "rgba(168,85,247,0.12)",  border: "rgba(168,85,247,0.3)",  color: "#c084fc" },
-  dessert:  { bg: "rgba(245,158,11,0.12)",  border: "rgba(245,158,11,0.3)",  color: "#fbbf24" },
-  citrus:   { bg: "rgba(234,179,8,0.12)",   border: "rgba(234,179,8,0.3)",   color: "#facc15" },
-  soft:     { bg: "rgba(14,165,233,0.12)",  border: "rgba(14,165,233,0.3)",  color: "#38bdf8" },
-  drinks:   { bg: "rgba(6,182,212,0.12)",   border: "rgba(6,182,212,0.3)",   color: "#22d3ee" },
-  spicy:    { bg: "rgba(239,68,68,0.12)",   border: "rgba(239,68,68,0.3)",   color: "#f87171" },
-  floral:   { bg: "rgba(244,114,182,0.12)", border: "rgba(244,114,182,0.3)", color: "#f9a8d4" },
-  fresh:    { bg: "rgba(14,165,233,0.12)",  border: "rgba(14,165,233,0.3)",  color: "#38bdf8" },
+const CATEGORY_STYLE: Record<
+  string,
+  { bg: string; border: string; color: string }
+> = {
+  berries: {
+    bg: "rgba(236,72,153,0.12)",
+    border: "rgba(236,72,153,0.3)",
+    color: "#f472b6",
+  },
+  fruits: {
+    bg: "rgba(249,115,22,0.12)",
+    border: "rgba(249,115,22,0.3)",
+    color: "#fb923c",
+  },
+  herbal: {
+    bg: "rgba(34,197,94,0.12)",
+    border: "rgba(34,197,94,0.3)",
+    color: "#4ade80",
+  },
+  alcohol: {
+    bg: "rgba(168,85,247,0.12)",
+    border: "rgba(168,85,247,0.3)",
+    color: "#c084fc",
+  },
+  dessert: {
+    bg: "rgba(245,158,11,0.12)",
+    border: "rgba(245,158,11,0.3)",
+    color: "#fbbf24",
+  },
+  citrus: {
+    bg: "rgba(234,179,8,0.12)",
+    border: "rgba(234,179,8,0.3)",
+    color: "#facc15",
+  },
+  soft: {
+    bg: "rgba(14,165,233,0.12)",
+    border: "rgba(14,165,233,0.3)",
+    color: "#38bdf8",
+  },
+  drinks: {
+    bg: "rgba(6,182,212,0.12)",
+    border: "rgba(6,182,212,0.3)",
+    color: "#22d3ee",
+  },
+  spicy: {
+    bg: "rgba(239,68,68,0.12)",
+    border: "rgba(239,68,68,0.3)",
+    color: "#f87171",
+  },
+  floral: {
+    bg: "rgba(244,114,182,0.12)",
+    border: "rgba(244,114,182,0.3)",
+    color: "#f9a8d4",
+  },
+  fresh: {
+    bg: "rgba(14,165,233,0.12)",
+    border: "rgba(14,165,233,0.3)",
+    color: "#38bdf8",
+  },
 };
 
 function extractNum(name: string) {
@@ -64,7 +121,40 @@ export default function MasterPage() {
   const [panelSession, setPanelSession] = useState<Session | null>(null);
 
   const load = () =>
-    fetch("/api/devices").then(r => r.json()).then(d => { setDevices(d); setLoading(false); });
+    fetch("/api/devices")
+      .then((r) => r.json())
+      .then((d) => {
+        setDevices(d);
+        setLoading(false);
+      });
+
+  const playCallSound = () => {
+    try {
+      const audio = new Audio("/999.wav");
+      audio.play();
+    } catch { /* ignore */ }
+  };
+
+  const playMixSound = () => {
+    try {
+      const ctx = new AudioContext();
+      const notes = [880, 1100, 1320];
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.type = "sine";
+        osc.frequency.value = freq;
+        const t = ctx.currentTime + i * 0.18;
+        gain.gain.setValueAtTime(0, t);
+        gain.gain.linearRampToValueAtTime(0.4, t + 0.04);
+        gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+        osc.start(t);
+        osc.stop(t + 0.5);
+      });
+    } catch { /* ignore */ }
+  };
 
   useEffect(() => {
     load();
@@ -72,27 +162,43 @@ export default function MasterPage() {
     es.onmessage = (e) => {
       try {
         const data = JSON.parse(e.data);
-        if (data.type === "mix_requested" || data.type === "session_created") load();
-      } catch { /* ignore */ }
+        if (data.type === "master_called") {
+          playCallSound();
+          load();
+        } else if (data.type === "mix_requested") {
+          playMixSound();
+          load();
+        } else if (data.type === "session_created") {
+          load();
+        }
+      } catch {
+        /* ignore */
+      }
     };
     return () => es.close();
-  // eslint-disable-next-line react-hooks/exhaustive-deps
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const openPanel = (device: Device) => {
-    const s = device.sessions.find(s => s.isActive) ?? null;
+    const s = device.sessions.find((s) => s.isActive) ?? null;
     setPanelDevice(device);
     setPanelSession(s);
-    if (s?.isPending) {
-      fetch(`/api/sessions/${s.id}`, {
+    const updates: Record<string, boolean> = {};
+    if (s?.isPending) updates.isPending = false;
+    if (s?.masterCalled) updates.masterCalled = false;
+    if (Object.keys(updates).length) {
+      fetch(`/api/sessions/${s!.id}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ isPending: false }),
+        body: JSON.stringify(updates),
       }).then(() => load());
     }
   };
 
-  const closePanel = () => { setPanelDevice(null); setPanelSession(null); };
+  const closePanel = () => {
+    setPanelDevice(null);
+    setPanelSession(null);
+  };
 
   const freeDevice = async (e: React.MouseEvent, device: Device) => {
     e.preventDefault();
@@ -116,33 +222,51 @@ export default function MasterPage() {
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ name: newName.trim() }),
     });
-    setNewName(""); setShowAdd(false); setAdding(false);
+    setNewName("");
+    setShowAdd(false);
+    setAdding(false);
     load();
   };
 
   const mySessionIds: string[] = (() => {
-    try { return JSON.parse(localStorage.getItem("mySessionIds") || "[]"); } catch { return []; }
+    try {
+      return JSON.parse(localStorage.getItem("mySessionIds") || "[]");
+    } catch {
+      return [];
+    }
   })();
 
-  const activeCount = devices.filter(d => d.sessions.some(s => s.isActive)).length;
-  const mixRequestCount = devices.filter(d => d.sessions.some(s => s.mixRequested)).length;
+  const activeCount = devices.filter((d) =>
+    d.sessions.some((s) => s.isActive),
+  ).length;
+  const mixRequestCount = devices.filter((d) =>
+    d.sessions.some((s) => s.mixRequested),
+  ).length;
+  const masterCallCount = devices.filter((d) =>
+    d.sessions.some((s) => s.masterCalled),
+  ).length;
 
-  const grouped = panelSession?.ingredients.reduce<Record<string, Ingredient[]>>((acc, ing) => {
-    if (!acc[ing.category]) acc[ing.category] = [];
-    acc[ing.category].push(ing);
-    return acc;
-  }, {}) ?? {};
+  const grouped =
+    panelSession?.ingredients.reduce<Record<string, Ingredient[]>>(
+      (acc, ing) => {
+        if (!acc[ing.category]) acc[ing.category] = [];
+        acc[ing.category].push(ing);
+        return acc;
+      },
+      {},
+    ) ?? {};
 
   const panelCfg = panelSession ? STRENGTH_CONFIG[panelSession.strength] : null;
 
   return (
     <div className="min-h-screen bg-[#070709] text-white">
-
       {/* Header */}
       <div className="px-5 pt-12 pb-5">
         <div className="flex items-center gap-2 mb-5">
           <MapleLeaf className="text-lg" />
-          <span className="text-xs text-white/40 uppercase tracking-[0.2em] font-medium">Canada Bar</span>
+          <span className="text-xs text-white/40 uppercase tracking-[0.2em] font-medium">
+            Canada Bar
+          </span>
         </div>
         <div className="flex items-end justify-between">
           <div>
@@ -152,10 +276,29 @@ export default function MasterPage() {
                 {activeCount > 0 ? `${activeCount} активных` : "Все свободны"}
               </p>
               {mixRequestCount > 0 && (
-                <span className="flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full"
-                  style={{ background: "rgba(200,16,46,0.2)", color: "#ff4d6d", border: "1px solid rgba(200,16,46,0.35)" }}>
+                <span
+                  className="flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full"
+                  style={{
+                    background: "rgba(200,16,46,0.2)",
+                    color: "#ff4d6d",
+                    border: "1px solid rgba(200,16,46,0.35)",
+                  }}
+                >
                   <Bell className="w-3 h-3" />
                   {mixRequestCount} запрос{mixRequestCount > 1 ? "а" : ""}
+                </span>
+              )}
+              {masterCallCount > 0 && (
+                <span
+                  className="flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-full animate-pulse"
+                  style={{
+                    background: "rgba(251,146,60,0.2)",
+                    color: "#fb923c",
+                    border: "1px solid rgba(251,146,60,0.4)",
+                  }}
+                >
+                  <BellRing className="w-3 h-3" />
+                  {masterCallCount} {masterCallCount === 1 ? "вызов" : masterCallCount < 5 ? "вызова" : "вызовов"}
                 </span>
               )}
             </div>
@@ -179,16 +322,21 @@ export default function MasterPage() {
           </div>
         ) : (
           <div className="grid grid-cols-5 gap-2">
-            {devices.map(device => {
-              const active = device.sessions.find(s => s.isActive);
-              const isNew = active?.isPending && !mySessionIds.includes(active.id);
+            {devices.map((device) => {
+              const active = device.sessions.find((s) => s.isActive);
+              const isNew =
+                active?.isPending && !mySessionIds.includes(active.id);
               const hasMixRequest = active?.mixRequested;
+              const hasMasterCall = active?.masterCalled;
 
-              let borderColor = "#C8102E";
+              let borderColor = "rgba(255,255,255,0.08)";
               let bgColor = "rgba(200,16,46,0.05)";
               if (hasMixRequest) {
                 borderColor = "#C8102E";
                 bgColor = "rgba(200,16,46,0.15)";
+              } else if (hasMasterCall) {
+                borderColor = "rgba(251,146,60,0.9)";
+                bgColor = "rgba(251,146,60,0.12)";
               } else if (isNew) {
                 borderColor = "rgba(251,146,60,0.9)";
                 bgColor = "rgba(251,146,60,0.1)";
@@ -201,40 +349,105 @@ export default function MasterPage() {
                 <div
                   key={device.id}
                   className="relative rounded-xl border overflow-hidden flex flex-col"
-                  style={{ borderColor, background: bgColor, aspectRatio: "1/1.4" }}
+                  style={{
+                    borderColor,
+                    background: bgColor,
+                    aspectRatio: "1/1.4",
+                  }}
                 >
                   {/* Tap area */}
                   {hasMixRequest ? (
-                    <Link href={`/master/${device.id}/recipe`} className="absolute inset-0 z-0" />
+                    <Link
+                      href={`/master/${device.id}/recipe`}
+                      className="absolute inset-0 z-0"
+                    />
                   ) : active ? (
-                    <button className="absolute inset-0 z-0" onClick={() => openPanel(device)} />
+                    <button
+                      className="absolute inset-0 z-0"
+                      onClick={() => openPanel(device)}
+                    />
                   ) : (
-                    <Link href={`/master/${device.id}`} className="absolute inset-0 z-0" />
+                    <Link
+                      href={`/master/${device.id}`}
+                      className="absolute inset-0 z-0"
+                    />
                   )}
 
                   {hasMixRequest && (
-                    <div className="absolute inset-0 rounded-xl animate-pulse pointer-events-none"
-                      style={{ boxShadow: "inset 0 0 0 1.5px rgba(200,16,46,0.6)" }} />
+                    <div
+                      className="absolute inset-0 rounded-xl animate-pulse pointer-events-none"
+                      style={{
+                        boxShadow: "inset 0 0 0 1.5px rgba(200,16,46,0.6)",
+                      }}
+                    />
                   )}
 
                   {hasMixRequest && (
                     <Bell className="absolute top-1.5 right-1.5 w-2.5 h-2.5 text-[#ff4d6d] pointer-events-none z-10" />
                   )}
+                  {hasMasterCall && !hasMixRequest && (
+                    <BellRing className="absolute top-1.5 right-1.5 w-2.5 h-2.5 text-[#fb923c] pointer-events-none z-10 animate-bounce" />
+                  )}
 
                   {/* Number + status */}
                   <div className="flex-1 flex flex-col items-center justify-center pointer-events-none px-1">
-                    <span className="text-[8px] font-semibold uppercase tracking-wide leading-none mb-0.5"
-                      style={{ color: hasMixRequest ? "#ff4d6d" : isNew ? "rgba(251,146,60,0.8)" : active ? "rgba(74,222,128,0.6)" : "rgba(255,255,255,0.25)" }}>
+                    <span
+                      className="text-[8px] font-semibold uppercase tracking-wide leading-none mb-0.5"
+                      style={{
+                        color: hasMixRequest
+                          ? "#ff4d6d"
+                          : isNew
+                            ? "rgba(251,146,60,0.8)"
+                            : active
+                              ? "rgba(74,222,128,0.6)"
+                              : "rgba(255,255,255,0.25)",
+                      }}
+                    >
                       QR
                     </span>
-                    <span className="text-xl font-black tracking-tight leading-none"
-                      style={{ color: hasMixRequest ? "#ff4d6d" : isNew ? "#fb923c" : active ? "#4ade80" : "rgba(255,255,255,0.9)" }}>
+                    <span
+                      className="text-xl font-black tracking-tight leading-none"
+                      style={{
+                        color: hasMixRequest
+                          ? "#ff4d6d"
+                          : isNew
+                            ? "#fb923c"
+                            : active
+                              ? "#4ade80"
+                              : "rgba(255,255,255,0.9)",
+                      }}
+                    >
                       №{extractNum(device.name)}
                     </span>
-                    <span className="text-[8px] font-medium text-center leading-tight mt-0.5 px-0.5"
-                      style={{ color: hasMixRequest ? "#ff4d6d" : isNew ? "rgba(251,146,60,0.8)" : active ? "rgba(74,222,128,0.7)" : "rgba(255,255,255,0.2)" }}>
-                      {hasMixRequest ? "Рецепт" : isNew ? "Новый" : active ? (STRENGTH_LABEL[active.strength] ?? active.strength) : "Свободен"}
+                    <span
+                      className="text-[8px] font-medium text-center leading-tight mt-0.5 px-0.5"
+                      style={{
+                        color: hasMixRequest
+                          ? "#ff4d6d"
+                          : isNew
+                            ? "rgba(251,146,60,0.8)"
+                            : active
+                              ? "rgba(74,222,128,0.7)"
+                              : "rgba(255,255,255,0.2)",
+                      }}
+                    >
+                      {hasMixRequest
+                        ? "Рецепт"
+                        : isNew
+                          ? "Новый"
+                          : active
+                            ? (STRENGTH_LABEL[active.strength] ??
+                              active.strength)
+                            : "Свободен"}
                     </span>
+                    {active?.tableNumber && (
+                      <span
+                        className="text-[11px] font-bold text-center leading-tight mt-1 px-0.5"
+                        style={{ color: "rgba(74,222,128,0.7)" }}
+                      >
+                        Стол {active.tableNumber}
+                      </span>
+                    )}
                   </div>
 
                   {/* Buttons */}
@@ -242,7 +455,7 @@ export default function MasterPage() {
                     <Link
                       href={`/qr/${device.id}`}
                       target="_blank"
-                      onClick={e => e.stopPropagation()}
+                      onClick={(e) => e.stopPropagation()}
                       className="flex-1 flex items-center justify-center rounded-lg py-2 transition-colors"
                       style={{ background: "rgba(255,255,255,0.08)" }}
                     >
@@ -250,7 +463,7 @@ export default function MasterPage() {
                     </Link>
                     {active && (
                       <button
-                        onClick={e => freeDevice(e, device)}
+                        onClick={(e) => freeDevice(e, device)}
                         className="flex-1 flex items-center justify-center rounded-lg py-2 transition-colors"
                         style={{ background: "rgba(200,16,46,0.15)" }}
                       >
@@ -270,7 +483,9 @@ export default function MasterPage() {
         {panelDevice && (
           <>
             <motion.div
-              initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
               className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm"
               onClick={closePanel}
             />
@@ -284,16 +499,40 @@ export default function MasterPage() {
             >
               {/* Header */}
               <div className="flex items-center justify-between mb-4">
-                <div className="flex items-center gap-2.5">
-                  <span className="text-xl font-black">QR №{extractNum(panelDevice.name)}</span>
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <span className="text-xl font-black">
+                    QR №{extractNum(panelDevice.name)}
+                  </span>
                   {panelSession && panelCfg && (
-                    <span className="px-2.5 py-1 rounded-full text-xs font-bold border"
-                      style={{ background: `${panelCfg.color}22`, borderColor: `${panelCfg.color}44`, color: panelCfg.color }}>
+                    <span
+                      className="px-2.5 py-1 rounded-full text-xs font-bold border"
+                      style={{
+                        background: `${panelCfg.color}22`,
+                        borderColor: `${panelCfg.color}44`,
+                        color: panelCfg.color,
+                      }}
+                    >
                       {panelCfg.emoji} {STRENGTH_LABEL[panelSession.strength]}
                     </span>
                   )}
+                  {panelSession?.tableNumber && (
+                    <span
+                      className="px-2.5 py-1 rounded-full text-xs font-bold border"
+                      style={{
+                        background: "rgba(255,255,255,0.07)",
+                        borderColor: "rgba(255,255,255,0.15)",
+                        color: "rgba(255,255,255,0.7)",
+                      }}
+                    >
+                      🪑 Стол {panelSession.tableNumber}
+                    </span>
+                  )}
                 </div>
-                <button onClick={closePanel} className="p-2 rounded-full" style={{ background: "rgba(255,255,255,0.07)" }}>
+                <button
+                  onClick={closePanel}
+                  className="p-2 rounded-full"
+                  style={{ background: "rgba(255,255,255,0.07)" }}
+                >
                   <X className="w-4 h-4 text-white/50" />
                 </button>
               </div>
@@ -303,30 +542,56 @@ export default function MasterPage() {
                 </div>
               ) : (
                 <>
+                  {panelSession.masterCalled && (
+                    <div className="flex items-center gap-2.5 rounded-2xl px-4 py-3 mb-4 border"
+                      style={{ background: "rgba(251,146,60,0.1)", borderColor: "rgba(251,146,60,0.35)" }}>
+                      <BellRing className="w-4 h-4 text-[#fb923c] shrink-0" />
+                      <span className="text-sm font-semibold text-[#fb923c]">
+                        {panelSession.tableNumber
+                          ? `Стол ${panelSession.tableNumber} зовёт мастера`
+                          : `QR №${extractNum(panelDevice!.name)} зовёт мастера`}
+                      </span>
+                    </div>
+                  )}
                   {panelSession.description && (
-                    <p className="text-white/55 text-sm mb-4 leading-snug">{panelSession.description}</p>
+                    <p className="text-white/55 text-sm mb-4 leading-snug">
+                      {panelSession.description}
+                    </p>
                   )}
                   <div className="space-y-2.5 max-h-64 overflow-y-auto">
                     {Object.entries(grouped).map(([catId, items]) => {
-                      const cat = INGREDIENT_CATEGORIES.find(c => c.id === catId);
-                      const style = CATEGORY_STYLE[catId] ?? CATEGORY_STYLE.fresh;
+                      const cat = INGREDIENT_CATEGORIES.find(
+                        (c) => c.id === catId,
+                      );
+                      const style =
+                        CATEGORY_STYLE[catId] ?? CATEGORY_STYLE.fresh;
+                      const isHeaderOnly = cat?.hidden;
                       return (
                         <div key={catId}>
                           <div className="flex items-center gap-1.5 mb-1.5">
                             <span className="text-sm">{cat?.emoji}</span>
-                            <span className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: style.color }}>
+                            <span
+                              className="text-[10px] font-semibold uppercase tracking-wider"
+                              style={{ color: style.color }}
+                            >
                               {cat?.name}
                             </span>
                           </div>
-                          <div className="flex flex-wrap gap-1.5 pl-1">
-                            {items.map(ing => (
-                              <span key={ing.name}
+                          {!isHeaderOnly && <div className="flex flex-wrap gap-1.5 pl-1">
+                            {items.map((ing) => (
+                              <span
+                                key={ing.name}
                                 className="rounded-full px-2.5 py-0.5 text-xs font-medium border"
-                                style={{ background: style.bg, borderColor: style.border, color: style.color }}>
+                                style={{
+                                  background: style.bg,
+                                  borderColor: style.border,
+                                  color: style.color,
+                                }}
+                              >
                                 {ing.name}
                               </span>
                             ))}
-                          </div>
+                          </div>}
                         </div>
                       );
                     })}
@@ -340,13 +605,22 @@ export default function MasterPage() {
 
       {/* Add modal */}
       {showAdd && (
-        <div className="fixed inset-0 z-50 flex items-end bg-black/60 backdrop-blur-sm" onClick={() => setShowAdd(false)}>
-          <div className="w-full rounded-t-3xl border-t border-x border-white/10 p-5 pb-8"
-            style={{ background: "#0f0f12" }} onClick={e => e.stopPropagation()}>
+        <div
+          className="fixed inset-0 z-50 flex items-end bg-black/60 backdrop-blur-sm"
+          onClick={() => setShowAdd(false)}
+        >
+          <div
+            className="w-full rounded-t-3xl border-t border-x border-white/10 p-5 pb-8"
+            style={{ background: "#0f0f12" }}
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="w-10 h-1 rounded-full bg-white/15 mx-auto mb-5" />
             <div className="flex items-center justify-between mb-4">
               <h2 className="font-bold text-base">Новый QR-код</h2>
-              <button onClick={() => setShowAdd(false)} className="p-1.5 rounded-full hover:bg-white/10">
+              <button
+                onClick={() => setShowAdd(false)}
+                className="p-1.5 rounded-full hover:bg-white/10"
+              >
                 <X className="w-4 h-4 text-white/40" />
               </button>
             </div>
@@ -355,16 +629,23 @@ export default function MasterPage() {
                 autoFocus
                 type="text"
                 value={newName}
-                onChange={e => setNewName(e.target.value)}
-                onKeyDown={e => e.key === "Enter" && addDevice()}
+                onChange={(e) => setNewName(e.target.value)}
+                onKeyDown={(e) => e.key === "Enter" && addDevice()}
                 placeholder="Напр. «QR 31»"
                 className="flex-1 rounded-2xl px-4 py-3 text-sm text-white placeholder-white/20 focus:outline-none border border-white/10 focus:border-[#C8102E]/50"
                 style={{ background: "rgba(255,255,255,0.06)" }}
               />
-              <button onClick={addDevice} disabled={adding || !newName.trim()}
+              <button
+                onClick={addDevice}
+                disabled={adding || !newName.trim()}
                 className="rounded-2xl px-4 py-3 font-bold disabled:opacity-40 transition-all active:scale-95"
-                style={{ background: "#C8102E" }}>
-                {adding ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                style={{ background: "#C8102E" }}
+              >
+                {adding ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <Check className="w-4 h-4" />
+                )}
               </button>
             </div>
           </div>

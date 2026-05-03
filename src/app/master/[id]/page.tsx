@@ -5,7 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import StrengthPicker from "@/components/master/StrengthPicker";
 import IngredientPicker from "@/components/master/IngredientPicker";
 import type { Ingredient } from "@/lib/ingredients";
-import { ArrowLeft, Loader2, ChevronDown, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Loader2, CheckCircle2 } from "lucide-react";
 import Link from "next/link";
 import MapleLeaf from "@/components/MapleLeaf";
 
@@ -35,9 +35,9 @@ export default function MasterDevicePage() {
         : [...prev, { name: opt.name, category: "fresh", emoji: opt.emoji }];
     });
   };
+  const [tableNumber, setTableNumber] = useState("");
   const [description, setDescription] = useState("");
-  const [mixNotes, setMixNotes] = useState("");
-  const [showNotes, setShowNotes] = useState(false);
+  const [mixNotes] = useState("");
   const [loading, setLoading] = useState(false);
   const [success, setSuccess] = useState(false);
 
@@ -52,7 +52,7 @@ export default function MasterDevicePage() {
       const res = await fetch("/api/sessions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ deviceId: id, strength, ingredients, description, mixNotes }),
+        body: JSON.stringify({ deviceId: id, strength, ingredients, description, mixNotes, tableNumber }),
       });
       const session = await res.json();
       // Mark as "created on this device" so master page shows green, not orange
@@ -152,6 +152,23 @@ export default function MasterDevicePage() {
           </div>
         </div>
 
+        {/* Table number */}
+        <div>
+          <p className="text-[11px] text-white/35 uppercase tracking-[0.2em] font-semibold mb-3">
+            Номер стола
+          </p>
+          <input
+            type="text"
+            value={tableNumber}
+            onChange={e => setTableNumber(e.target.value)}
+            placeholder="Напр.: 7"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            className="w-full rounded-2xl px-4 py-3.5 text-sm text-white placeholder-white/20 border border-white/8 focus:outline-none focus:border-[#C8102E]/40 transition-colors"
+            style={{ background: "rgba(255,255,255,0.04)" }}
+          />
+        </div>
+
         {/* Description */}
         <div>
           <p className="text-[11px] text-white/35 uppercase tracking-[0.2em] font-semibold mb-3">
@@ -165,31 +182,6 @@ export default function MasterDevicePage() {
             className="w-full rounded-2xl px-4 py-3.5 text-sm text-white placeholder-white/20 border border-white/8 focus:outline-none focus:border-[#C8102E]/40 transition-colors"
             style={{ background: "rgba(255,255,255,0.04)" }}
           />
-        </div>
-
-        {/* Recipe notes */}
-        <div>
-          <button
-            type="button"
-            onClick={() => setShowNotes(!showNotes)}
-            className="flex items-center gap-2 text-[11px] text-white/35 uppercase tracking-[0.2em] font-semibold hover:text-white/55 transition-colors"
-          >
-            <span>Подробный рецепт</span>
-            <ChevronDown
-              className="w-3.5 h-3.5 transition-transform"
-              style={{ transform: showNotes ? "rotate(180deg)" : "rotate(0deg)" }}
-            />
-          </button>
-          {showNotes && (
-            <textarea
-              value={mixNotes}
-              onChange={e => setMixNotes(e.target.value)}
-              placeholder="Бренды, пропорции, способ набивки…"
-              rows={4}
-              className="mt-3 w-full rounded-2xl px-4 py-3.5 text-sm text-white placeholder-white/20 border border-white/8 focus:outline-none focus:border-[#C8102E]/40 resize-none transition-colors"
-              style={{ background: "rgba(255,255,255,0.04)" }}
-            />
-          )}
         </div>
 
         <div className="h-20" />

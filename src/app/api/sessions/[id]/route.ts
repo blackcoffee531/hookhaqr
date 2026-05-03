@@ -24,7 +24,7 @@ export async function PUT(
 ) {
   const { id } = await params;
   const body = await req.json();
-  const { strength, description, mixNotes, ingredients, isActive, isPending, mixRequested } = body;
+  const { strength, description, mixNotes, ingredients, isActive, isPending, mixRequested, masterCalled } = body;
 
   const session = await prisma.session.update({
     where: { id },
@@ -36,6 +36,7 @@ export async function PUT(
       ...(isActive !== undefined && { isActive }),
       ...(isPending !== undefined && { isPending }),
       ...(mixRequested !== undefined && { mixRequested }),
+      ...(masterCalled !== undefined && { masterCalled }),
     },
   });
 
@@ -50,6 +51,14 @@ export async function PUT(
   if (mixRequested === true) {
     sseEmitter.emit("mix_requested", {
       type: "mix_requested",
+      deviceId: session.deviceId,
+      sessionId: session.id,
+    });
+  }
+
+  if (masterCalled === true) {
+    sseEmitter.emit("master_called", {
+      type: "master_called",
       deviceId: session.deviceId,
       sessionId: session.id,
     });

@@ -6,7 +6,8 @@ import { INGREDIENT_CATEGORIES, type Ingredient } from "@/lib/ingredients";
 interface Props { selected: Ingredient[]; onChange: (items: Ingredient[]) => void; }
 
 export default function IngredientPicker({ selected, onChange }: Props) {
-  const [activeCategory, setActiveCategory] = useState(INGREDIENT_CATEGORIES[0].id);
+  const visibleCategories = INGREDIENT_CATEGORIES.filter(c => !c.hidden);
+  const [activeCategory, setActiveCategory] = useState(visibleCategories[0].id);
   const category = INGREDIENT_CATEGORIES.find(c => c.id === activeCategory)!;
 
   const toggle = (name: string, catId: string, emoji: string) => {
@@ -18,7 +19,7 @@ export default function IngredientPicker({ selected, onChange }: Props) {
     <div className="space-y-3">
       {/* Category grid — all visible, no scroll */}
       <div className="grid grid-cols-3 gap-2">
-        {INGREDIENT_CATEGORIES.map(cat => (
+        {visibleCategories.map(cat => (
           <button
             key={cat.id}
             type="button"
@@ -59,8 +60,8 @@ export default function IngredientPicker({ selected, onChange }: Props) {
       {/* Парфюм / Безаромка toggles */}
       <div className="grid grid-cols-2 gap-2">
         {[
-          { name: "Парфюм", emoji: "🌸", cat: "soft" },
-          { name: "Безаромка", emoji: "💨", cat: "soft" },
+          { name: "Парфюм", emoji: "🌸", cat: "parfum" },
+          { name: "Безароматика", emoji: "🪨", cat: "noFlavor" },
         ].map(item => {
           const sel = selected.some(s => s.name === item.name);
           return (
