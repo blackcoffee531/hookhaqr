@@ -158,9 +158,9 @@ export default function MasterDevicePage() {
             Номер стола
           </p>
           <input
-            type="text"
+            type="tel"
             value={tableNumber}
-            onChange={e => setTableNumber(e.target.value)}
+            onChange={e => setTableNumber(e.target.value.replace(/\D/g, ""))}
             placeholder="Напр.: 7"
             inputMode="numeric"
             pattern="[0-9]*"
