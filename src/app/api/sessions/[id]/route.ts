@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sseEmitter } from "@/lib/sse";
+import { isAuthed, unauthorized } from "@/lib/auth";
 
 export async function GET(
   _req: Request,
@@ -24,7 +25,12 @@ export async function PUT(
 ) {
   const { id } = await params;
   const body = await req.json();
-  const { strength, description, mixNotes, ingredients, isActive, isPending, mixRequested, masterCalled } = body;
+  const { strength, description, mixNotes, ingredients, tableNumber, isActive, isPending, mixRequested, masterCalled } = body;
+
+  // Мастерские поля — только для авторизованных
+  const hasMasterFields = [strength, description, mixNotes, ingredients, tableNumber, isActive, isPending]
+    .some(v => v !== undefined);
+  if (hasMasterFields && !await isAuthed()) return unauthorized();
 
   const session = await prisma.session.update({
     where: { id },
@@ -33,6 +39,7 @@ export async function PUT(
       ...(description !== undefined && { description }),
       ...(mixNotes !== undefined && { mixNotes }),
       ...(ingredients !== undefined && { ingredients: JSON.stringify(ingredients) }),
+      ...(tableNumber !== undefined && { tableNumber: tableNumber?.trim() || null }),
       ...(isActive !== undefined && { isActive }),
       ...(isPending !== undefined && { isPending }),
       ...(mixRequested !== undefined && { mixRequested }),

@@ -1,0 +1,15 @@
+export const CATEGORY_STYLE: Record<string, { bg: string; border: string; color: string }> = {
+  berries:  { bg: "rgba(236,72,153,0.12)",  border: "rgba(236,72,153,0.3)",  color: "#f472b6" },
+  fruits:   { bg: "rgba(249,115,22,0.12)",  border: "rgba(249,115,22,0.3)",  color: "#fb923c" },
+  herbal:   { bg: "rgba(34,197,94,0.12)",   border: "rgba(34,197,94,0.3)",   color: "#4ade80" },
+  alcohol:  { bg: "rgba(168,85,247,0.12)",  border: "rgba(168,85,247,0.3)",  color: "#c084fc" },
+  dessert:  { bg: "rgba(245,158,11,0.12)",  border: "rgba(245,158,11,0.3)",  color: "#fbbf24" },
+  citrus:   { bg: "rgba(234,179,8,0.12)",   border: "rgba(234,179,8,0.3)",   color: "#facc15" },
+  soft:     { bg: "rgba(14,165,233,0.12)",  border: "rgba(14,165,233,0.3)",  color: "#38bdf8" },
+  drinks:   { bg: "rgba(6,182,212,0.12)",   border: "rgba(6,182,212,0.3)",   color: "#22d3ee" },
+  spicy:    { bg: "rgba(239,68,68,0.12)",   border: "rgba(239,68,68,0.3)",   color: "#f87171" },
+  floral:   { bg: "rgba(244,114,182,0.12)", border: "rgba(244,114,182,0.3)", color: "#f9a8d4" },
+  noFlavor: { bg: "rgba(120,113,108,0.12)", border: "rgba(120,113,108,0.3)", color: "#a8a29e" },
+  parfum:   { bg: "rgba(244,114,182,0.12)", border: "rgba(244,114,182,0.3)", color: "#f9a8d4" },
+  fresh:    { bg: "rgba(14,165,233,0.12)",  border: "rgba(14,165,233,0.3)",  color: "#38bdf8" },
+};

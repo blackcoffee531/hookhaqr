@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { isAuthed, unauthorized } from "@/lib/auth";
 
 export async function GET(
   _req: Request,
@@ -23,6 +24,8 @@ export async function PUT(
   req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  if (!await isAuthed()) return unauthorized();
+
   const { id } = await params;
   const { name, hookahModel, image } = await req.json();
   const device = await prisma.device.update({
@@ -40,6 +43,8 @@ export async function DELETE(
   _req: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  if (!await isAuthed()) return unauthorized();
+
   const { id } = await params;
   await prisma.device.delete({ where: { id } });
   return NextResponse.json({ success: true });

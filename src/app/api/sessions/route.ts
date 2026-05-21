@@ -1,8 +1,11 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
 import { sseEmitter } from "@/lib/sse";
+import { isAuthed, unauthorized } from "@/lib/auth";
 
 export async function POST(req: Request) {
+  if (!await isAuthed()) return unauthorized();
+
   const { deviceId, strength, description, mixNotes, ingredients, tableNumber } = await req.json();
 
   if (!deviceId || !strength || !ingredients?.length) {

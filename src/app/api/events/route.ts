@@ -28,7 +28,6 @@ export async function GET() {
         try {
           controller.enqueue(encoder.encode(": ping\n\n"));
         } catch {
-          clearInterval(heartbeat);
           cleanup?.();
         }
       }, 25_000);

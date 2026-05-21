@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, QrCode, Loader2, X, Check, Bell, Unlock, BellRing } from "lucide-react";
+import { Plus, QrCode, Loader2, X, Check, Bell, Unlock, BellRing, Pencil } from "lucide-react";
 import { INGREDIENT_CATEGORIES } from "@/lib/ingredients";
+import { CATEGORY_STYLE } from "@/lib/categoryStyles";
 import MapleLeaf from "@/components/MapleLeaf";
 
 interface Ingredient {
@@ -45,66 +46,6 @@ const STRENGTH_CONFIG: Record<string, { emoji: string; color: string }> = {
   strong: { emoji: "💀", color: "#a855f7" },
 };
 
-const CATEGORY_STYLE: Record<
-  string,
-  { bg: string; border: string; color: string }
-> = {
-  berries: {
-    bg: "rgba(236,72,153,0.12)",
-    border: "rgba(236,72,153,0.3)",
-    color: "#f472b6",
-  },
-  fruits: {
-    bg: "rgba(249,115,22,0.12)",
-    border: "rgba(249,115,22,0.3)",
-    color: "#fb923c",
-  },
-  herbal: {
-    bg: "rgba(34,197,94,0.12)",
-    border: "rgba(34,197,94,0.3)",
-    color: "#4ade80",
-  },
-  alcohol: {
-    bg: "rgba(168,85,247,0.12)",
-    border: "rgba(168,85,247,0.3)",
-    color: "#c084fc",
-  },
-  dessert: {
-    bg: "rgba(245,158,11,0.12)",
-    border: "rgba(245,158,11,0.3)",
-    color: "#fbbf24",
-  },
-  citrus: {
-    bg: "rgba(234,179,8,0.12)",
-    border: "rgba(234,179,8,0.3)",
-    color: "#facc15",
-  },
-  soft: {
-    bg: "rgba(14,165,233,0.12)",
-    border: "rgba(14,165,233,0.3)",
-    color: "#38bdf8",
-  },
-  drinks: {
-    bg: "rgba(6,182,212,0.12)",
-    border: "rgba(6,182,212,0.3)",
-    color: "#22d3ee",
-  },
-  spicy: {
-    bg: "rgba(239,68,68,0.12)",
-    border: "rgba(239,68,68,0.3)",
-    color: "#f87171",
-  },
-  floral: {
-    bg: "rgba(244,114,182,0.12)",
-    border: "rgba(244,114,182,0.3)",
-    color: "#f9a8d4",
-  },
-  fresh: {
-    bg: "rgba(14,165,233,0.12)",
-    border: "rgba(14,165,233,0.3)",
-    color: "#38bdf8",
-  },
-};
 
 function extractNum(name: string) {
   const m = name.match(/(\d+)/);
@@ -203,7 +144,7 @@ export default function MasterPage() {
   const freeDevice = async (e: React.MouseEvent, device: Device) => {
     e.preventDefault();
     e.stopPropagation();
-    const active = device.sessions[0];
+    const active = device.sessions.find((s) => s.isActive);
     if (!active) return;
     await fetch(`/api/sessions/${active.id}`, {
       method: "PUT",
@@ -228,13 +169,14 @@ export default function MasterPage() {
     load();
   };
 
-  const mySessionIds: string[] = (() => {
+  const [mySessionIds] = useState<string[]>(() => {
+    if (typeof window === "undefined") return [];
     try {
       return JSON.parse(localStorage.getItem("mySessionIds") || "[]");
     } catch {
       return [];
     }
-  })();
+  });
 
   const activeCount = devices.filter((d) =>
     d.sessions.some((s) => s.isActive),
@@ -528,13 +470,26 @@ export default function MasterPage() {
                     </span>
                   )}
                 </div>
-                <button
-                  onClick={closePanel}
-                  className="p-2 rounded-full"
-                  style={{ background: "rgba(255,255,255,0.07)" }}
-                >
-                  <X className="w-4 h-4 text-white/50" />
-                </button>
+                <div className="flex items-center gap-2">
+                  {panelDevice && (
+                    <Link
+                      href={`/master/${panelDevice.id}/edit`}
+                      onClick={closePanel}
+                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-semibold transition-all active:scale-95"
+                      style={{ background: "rgba(255,255,255,0.08)", color: "rgba(255,255,255,0.6)" }}
+                    >
+                      <Pencil className="w-3 h-3" />
+                      Изменить
+                    </Link>
+                  )}
+                  <button
+                    onClick={closePanel}
+                    className="p-2 rounded-full"
+                    style={{ background: "rgba(255,255,255,0.07)" }}
+                  >
+                    <X className="w-4 h-4 text-white/50" />
+                  </button>
+                </div>
               </div>
               {!panelSession ? (
                 <div className="flex justify-center py-4">

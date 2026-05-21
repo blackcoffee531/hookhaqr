@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { prisma } from "@/lib/prisma";
+import { isAuthed, unauthorized } from "@/lib/auth";
 
 function extractNum(name: string) {
   const m = name.match(/(\d+)/);
@@ -27,6 +28,8 @@ export async function GET() {
 }
 
 export async function POST(req: Request) {
+  if (!await isAuthed()) return unauthorized();
+
   const { name } = await req.json();
   if (!name?.trim()) {
     return NextResponse.json({ error: "Название обязательно" }, { status: 400 });
