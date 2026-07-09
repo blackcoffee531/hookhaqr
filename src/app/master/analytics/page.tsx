@@ -5,111 +5,142 @@ import Link from "next/link";
 import { ArrowLeft, Loader2, ScanLine } from "lucide-react";
 import MapleLeaf from "@/components/MapleLeaf";
 
+interface HourSlot  { hour: number; count: number; }
+interface WeekSlot  { dow: number; label: string; date: string; count: number; isToday: boolean; isFuture: boolean; }
+interface MonthSlot { day: number; count: number; isToday: boolean; isFuture: boolean; }
+
 interface AnalyticsData {
   totals: { today: number; week: number; month: number };
-  hourly: { hour: number; count: number }[];
-  daily: { date: string; count: number }[];
+  nowHour: number;
+  hourly: HourSlot[];
+  weekly: WeekSlot[];
+  monthly: MonthSlot[];
 }
 
-function AreaChart({ data }: { data: { date: string; count: number }[] }) {
-  const W = 600, H = 140, PX = 0, PY = 16;
-  const max = Math.max(...data.map((d) => d.count), 1);
-  const points = data.map((d, i) => ({
-    x: PX + (i / (data.length - 1)) * (W - PX * 2),
-    y: PY + (1 - d.count / max) * (H - PY * 2),
-    ...d,
-  }));
-
-  const line = points.map((p, i) => `${i === 0 ? "M" : "L"}${p.x},${p.y}`).join(" ");
-  const area = `${line} L${points[points.length - 1].x},${H} L${points[0].x},${H} Z`;
-
-  // Label every 7 days
-  const labelPoints = points.filter((_, i) => i === 0 || i === points.length - 1 || i % 7 === 0);
-
-  return (
-    <svg viewBox={`0 0 ${W} ${H + 20}`} className="w-full" preserveAspectRatio="none">
-      <defs>
-        <linearGradient id="areaGrad" x1="0" y1="0" x2="0" y2="1">
-          <stop offset="0%" stopColor="#C8102E" stopOpacity="0.35" />
-          <stop offset="100%" stopColor="#C8102E" stopOpacity="0.02" />
-        </linearGradient>
-      </defs>
-
-      {/* Grid lines */}
-      {[0.25, 0.5, 0.75, 1].map((t) => (
-        <line
-          key={t}
-          x1={PX} y1={PY + (1 - t) * (H - PY * 2)}
-          x2={W - PX} y2={PY + (1 - t) * (H - PY * 2)}
-          stroke="rgba(255,255,255,0.04)" strokeWidth="1"
-        />
-      ))}
-
-      {/* Area fill */}
-      <path d={area} fill="url(#areaGrad)" />
-
-      {/* Line */}
-      <path d={line} fill="none" stroke="#C8102E" strokeWidth="1.5" strokeLinejoin="round" strokeLinecap="round" />
-
-      {/* Dots on non-zero points */}
-      {points.filter((p) => p.count > 0).map((p) => (
-        <circle key={p.date} cx={p.x} cy={p.y} r="2.5" fill="#C8102E" />
-      ))}
-
-      {/* Date labels */}
-      {labelPoints.map((p) => (
-        <text
-          key={p.date + "l"}
-          x={p.x} y={H + 14}
-          textAnchor="middle"
-          fontSize="8"
-          fill="rgba(255,255,255,0.25)"
-        >
-          {p.date.slice(5)}
-        </text>
-      ))}
-    </svg>
-  );
-}
-
-function BarChart({ data }: { data: { hour: number; count: number }[] }) {
-  const W = 600, H = 100;
+// ── Shared bar chart engine ──────────────────────────────────────────────────
+function Bars<T extends { count: number }>({
+  data,
+  getId,
+  getLabel,
+  getColor,
+  showLabel,
+  H = 100,
+}: {
+  data: T[];
+  getId: (d: T) => string;
+  getLabel: (d: T, i: number) => string | null;
+  getColor: (d: T) => string;
+  showLabel: (d: T, i: number) => boolean;
+  H?: number;
+}) {
+  const W = 600;
   const max = Math.max(...data.map((d) => d.count), 1);
   const barW = W / data.length;
-  const gap = 2;
-  const now = new Date(Date.now() + 3 * 60 * 60 * 1000).getUTCHours();
+  const gap = data.length > 20 ? 1.5 : 3;
 
   return (
-    <svg viewBox={`0 0 ${W} ${H + 16}`} className="w-full" preserveAspectRatio="none">
+    <svg viewBox={`0 0 ${W} ${H + 18}`} className="w-full" preserveAspectRatio="none">
       {data.map((d, i) => {
         const bh = Math.max((d.count / max) * H, d.count > 0 ? 4 : 0);
-        const isNow = d.hour === now;
-        const isFuture = d.hour > now;
+        const label = getLabel(d, i);
         return (
-          <g key={d.hour}>
+          <g key={getId(d)}>
             <rect
               x={i * barW + gap / 2}
               y={H - bh}
               width={barW - gap}
-              height={bh}
+              height={bh || 2}
               rx="2"
-              fill={isNow ? "#C8102E" : isFuture ? "rgba(255,255,255,0.04)" : "rgba(200,16,46,0.45)"}
+              fill={bh > 0 ? getColor(d) : "rgba(255,255,255,0.04)"}
             />
-            {(i % 3 === 0 || isNow) && (
+            {showLabel(d, i) && label && (
               <text
                 x={i * barW + barW / 2}
-                y={H + 12}
+                y={H + 13}
                 textAnchor="middle"
-                fontSize="7.5"
-                fill={isNow ? "rgba(200,16,46,0.8)" : "rgba(255,255,255,0.2)"}
+                fontSize="8"
+                fill={getColor(d) === "#C8102E" ? "rgba(200,16,46,0.85)" : "rgba(255,255,255,0.25)"}
               >
-                {d.hour}
+                {label}
               </text>
             )}
           </g>
         );
       })}
     </svg>
+  );
+}
+
+// ── Chart components ─────────────────────────────────────────────────────────
+function HourlyChart({ data, nowHour }: { data: HourSlot[]; nowHour: number }) {
+  const peak = data.reduce((b, h) => (h.count > b.count ? h : b), data[0]);
+  return (
+    <ChartCard
+      title="По часам — сегодня"
+      badge={peak.count > 0 ? `пик ${peak.hour}:00 · ${peak.count} скан${peak.count === 1 ? "" : peak.count < 5 ? "а" : "ов"}` : undefined}
+    >
+      <Bars
+        data={data}
+        getId={(d) => String(d.hour)}
+        getLabel={(d) => `${d.hour}`}
+        getColor={(d) => d.hour === nowHour ? "#C8102E" : d.hour > nowHour ? "rgba(255,255,255,0.06)" : "rgba(200,16,46,0.5)"}
+        showLabel={(_, i) => i % 2 === 0 || data[i].hour === nowHour}
+      />
+    </ChartCard>
+  );
+}
+
+function WeeklyChart({ data }: { data: WeekSlot[] }) {
+  const peak = data.reduce((b, d) => (d.count > b.count ? d : b), data[0]);
+  return (
+    <ChartCard
+      title="По дням — эта неделя"
+      badge={peak.count > 0 ? `пик ${peak.label} · ${peak.count} скан${peak.count === 1 ? "" : peak.count < 5 ? "а" : "ов"}` : undefined}
+    >
+      <Bars
+        data={data}
+        getId={(d) => d.date}
+        getLabel={(d) => d.label}
+        getColor={(d) => d.isToday ? "#C8102E" : d.isFuture ? "rgba(255,255,255,0.06)" : "rgba(200,16,46,0.5)"}
+        showLabel={() => true}
+        H={90}
+      />
+    </ChartCard>
+  );
+}
+
+function MonthlyChart({ data }: { data: MonthSlot[] }) {
+  const peak = data.reduce((b, d) => (d.count > b.count ? d : b), data[0]);
+  return (
+    <ChartCard
+      title={`По дням — ${data.length} дней`}
+      badge={peak.count > 0 ? `пик ${peak.day} числа · ${peak.count} скан${peak.count === 1 ? "" : peak.count < 5 ? "а" : "ов"}` : undefined}
+    >
+      <Bars
+        data={data}
+        getId={(d) => String(d.day)}
+        getLabel={(d) => String(d.day)}
+        getColor={(d) => d.isToday ? "#C8102E" : d.isFuture ? "rgba(255,255,255,0.06)" : "rgba(200,16,46,0.5)"}
+        showLabel={(d) => d.day === 1 || d.day % 5 === 0 || d.isToday}
+        H={90}
+      />
+    </ChartCard>
+  );
+}
+
+// ── Shared card wrapper ───────────────────────────────────────────────────────
+function ChartCard({ title, badge, children }: { title: string; badge?: string; children: React.ReactNode }) {
+  return (
+    <div
+      className="rounded-2xl p-5 border"
+      style={{ background: "rgba(255,255,255,0.02)", borderColor: "rgba(255,255,255,0.07)" }}
+    >
+      <div className="flex items-center justify-between mb-4">
+        <span className="text-sm font-semibold text-white/70">{title}</span>
+        {badge && <span className="text-xs text-white/35">{badge}</span>}
+      </div>
+      {children}
+    </div>
   );
 }
 
@@ -126,6 +157,7 @@ function StatCard({ label, value, sub }: { label: string; value: number; sub?: s
   );
 }
 
+// ── Page ─────────────────────────────────────────────────────────────────────
 export default function AnalyticsPage() {
   const [data, setData] = useState<AnalyticsData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -136,32 +168,19 @@ export default function AnalyticsPage() {
       .then((d) => { setData(d); setLoading(false); });
   }, []);
 
-  const peakHour = data
-    ? data.hourly.reduce((best, h) => (h.count > best.count ? h : best), data.hourly[0])
-    : null;
-
-  const avgPerDay = data
-    ? Math.round(data.totals.month / 30)
-    : 0;
+  const avgPerDay = data ? Math.round(data.totals.month / (data.monthly.filter((d) => !d.isFuture).length || 1)) : 0;
 
   return (
     <div className="min-h-screen bg-[#070709] text-white">
-      <div className="px-5 pt-12 pb-6 max-w-2xl mx-auto">
+      <div className="px-5 pt-12 pb-10 max-w-2xl mx-auto">
 
-        {/* Header */}
         <div className="flex items-center gap-3 mb-8">
-          <Link
-            href="/master"
-            className="p-2 rounded-xl transition-colors"
-            style={{ background: "rgba(255,255,255,0.06)" }}
-          >
+          <Link href="/master" className="p-2 rounded-xl" style={{ background: "rgba(255,255,255,0.06)" }}>
             <ArrowLeft className="w-4 h-4 text-white/50" />
           </Link>
           <div className="flex items-center gap-2">
             <MapleLeaf className="text-base" />
-            <span className="text-xs text-white/35 uppercase tracking-[0.2em] font-medium">
-              Canada Bar
-            </span>
+            <span className="text-xs text-white/35 uppercase tracking-[0.2em] font-medium">Canada Bar</span>
           </div>
         </div>
 
@@ -175,51 +194,17 @@ export default function AnalyticsPage() {
             <Loader2 className="w-7 h-7 text-[#C8102E] animate-spin" />
           </div>
         ) : data && (
-          <div className="flex flex-col gap-6">
+          <div className="flex flex-col gap-5">
 
-            {/* Summary cards */}
             <div className="flex gap-3">
               <StatCard label="Сегодня" value={data.totals.today} />
-              <StatCard label="Неделя" value={data.totals.week} />
-              <StatCard label="Месяц" value={data.totals.month} sub={`~${avgPerDay}/день`} />
+              <StatCard label="Неделя"  value={data.totals.week} />
+              <StatCard label="Месяц"   value={data.totals.month} sub={`~${avgPerDay}/день`} />
             </div>
 
-            {/* Hourly chart */}
-            <div
-              className="rounded-2xl p-5 border"
-              style={{ background: "rgba(255,255,255,0.02)", borderColor: "rgba(255,255,255,0.07)" }}
-            >
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-sm font-semibold text-white/70">По часам — сегодня</span>
-                {peakHour && peakHour.count > 0 && (
-                  <span className="text-xs text-white/30">
-                    пик в <span className="text-white/55 font-semibold">{peakHour.hour}:00</span>
-                    {" "}· {peakHour.count} скан{peakHour.count === 1 ? "" : peakHour.count < 5 ? "а" : "ов"}
-                  </span>
-                )}
-              </div>
-              <BarChart data={data.hourly} />
-            </div>
-
-            {/* Daily chart */}
-            <div
-              className="rounded-2xl p-5 border"
-              style={{ background: "rgba(255,255,255,0.02)", borderColor: "rgba(255,255,255,0.07)" }}
-            >
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-sm font-semibold text-white/70">По дням — 30 дней</span>
-                <span className="text-xs text-white/30">
-                  всего <span className="text-white/55 font-semibold">{data.totals.month}</span>
-                </span>
-              </div>
-              <AreaChart data={data.daily} />
-            </div>
-
-            {data.totals.month === 0 && (
-              <p className="text-center text-sm text-white/25 py-4">
-                Статистика появится после первых сканирований
-              </p>
-            )}
+            <HourlyChart  data={data.hourly}  nowHour={data.nowHour} />
+            <WeeklyChart  data={data.weekly} />
+            <MonthlyChart data={data.monthly} />
 
           </div>
         )}
