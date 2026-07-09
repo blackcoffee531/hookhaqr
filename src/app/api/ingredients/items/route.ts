@@ -18,3 +18,14 @@ export async function POST(req: Request) {
   });
   return NextResponse.json(item);
 }
+
+export async function PATCH(req: Request) {
+  if (!await isAuthed()) return unauthorized();
+  const { items }: { items: { id: string; order: number }[] } = await req.json();
+  await prisma.$transaction(
+    items.map(({ id, order }) =>
+      prisma.ingredientItem.update({ where: { id }, data: { order } })
+    )
+  );
+  return NextResponse.json({ ok: true });
+}
