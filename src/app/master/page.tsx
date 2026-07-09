@@ -3,9 +3,10 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { motion, AnimatePresence } from "framer-motion";
-import { Plus, QrCode, Loader2, X, Check, Bell, Unlock, BellRing, Pencil, ScanLine } from "lucide-react";
+import { Plus, QrCode, Loader2, X, Check, Bell, Unlock, BellRing, Pencil, ScanLine, Layers } from "lucide-react";
 import { INGREDIENT_CATEGORIES } from "@/lib/ingredients";
 import { CATEGORY_STYLE } from "@/lib/categoryStyles";
+import { hexToStyle } from "@/lib/ingredientColors";
 import MapleLeaf from "@/components/MapleLeaf";
 
 interface Ingredient {
@@ -61,6 +62,7 @@ export default function MasterPage() {
   const [panelDevice, setPanelDevice] = useState<Device | null>(null);
   const [panelSession, setPanelSession] = useState<Session | null>(null);
   const [scans, setScans] = useState<{ today: number; week: number; month: number } | null>(null);
+  const [apiCategories, setApiCategories] = useState<{ id: string; name: string; emoji: string; color: string }[]>([]);
 
   const load = () =>
     fetch("/api/devices")
@@ -74,6 +76,12 @@ export default function MasterPage() {
     fetch("/api/analytics")
       .then((r) => r.json())
       .then(setScans)
+      .catch(() => {});
+
+  const loadCategories = () =>
+    fetch("/api/ingredients")
+      .then((r) => r.json())
+      .then(setApiCategories)
       .catch(() => {});
 
   const playCallSound = () => {
@@ -107,6 +115,7 @@ export default function MasterPage() {
   useEffect(() => {
     load();
     loadScans();
+    loadCategories();
     const es = new EventSource("/api/events");
     es.onmessage = (e) => {
       try {
@@ -254,6 +263,13 @@ export default function MasterPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
+            <Link
+              href="/master/ingredients"
+              className="flex items-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-sm font-semibold transition-all active:scale-95"
+              style={{ background: "rgba(255,255,255,0.06)", color: "rgba(255,255,255,0.55)" }}
+            >
+              <Layers className="w-4 h-4" />
+            </Link>
             <Link
               href="/master/analytics"
               className="flex items-center gap-1.5 rounded-2xl px-3.5 py-2.5 text-sm font-semibold transition-all active:scale-95"
@@ -533,12 +549,13 @@ export default function MasterPage() {
                   )}
                   <div className="space-y-2.5 max-h-64 overflow-y-auto">
                     {Object.entries(grouped).map(([catId, items]) => {
-                      const cat = INGREDIENT_CATEGORIES.find(
-                        (c) => c.id === catId,
-                      );
-                      const style =
-                        CATEGORY_STYLE[catId] ?? CATEGORY_STYLE.fresh;
-                      const isHeaderOnly = cat?.hidden;
+                      const apiCat = apiCategories.find((c) => c.id === catId);
+                      const staticCat = INGREDIENT_CATEGORIES.find((c) => c.id === catId);
+                      const cat = apiCat ?? staticCat;
+                      const style = apiCat
+                        ? hexToStyle(apiCat.color)
+                        : (CATEGORY_STYLE[catId] ?? CATEGORY_STYLE.fresh);
+                      const isHeaderOnly = staticCat?.hidden;
                       return (
                         <div key={catId}>
                           <div className="flex items-center gap-1.5 mb-1.5">

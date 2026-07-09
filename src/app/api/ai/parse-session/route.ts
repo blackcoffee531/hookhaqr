@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import OpenAI from "openai";
-import { ALL_INGREDIENTS } from "@/lib/ingredients";
+import { prisma } from "@/lib/prisma";
 import { isAuthed, unauthorized } from "@/lib/auth";
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
@@ -23,14 +23,21 @@ const STRENGTH_MAP: Record<string, string> = {
   "сильный": "strong",
 };
 
-const INGREDIENTS_LIST = ALL_INGREDIENTS
-  .map(i => `${i.name} (${i.category})`)
-  .join(", ");
+async function buildSystemPrompt(): Promise<string> {
+  const categories = await prisma.ingredientCategory.findMany({
+    include: { items: { orderBy: { order: "asc" } } },
+    orderBy: { order: "asc" },
+  });
+  const list = categories
+    .flatMap((c) => c.items.map((i) => `${i.name} (${c.id})`))
+    .join(", ");
+  return SYSTEM_PROMPT_TEMPLATE.replace("{{INGREDIENTS_LIST}}", list);
+}
 
-const SYSTEM_PROMPT = `Ты помощник бармена кальянной. Твоя задача — распарсить голосовую команду мастера и вернуть JSON.
+const SYSTEM_PROMPT_TEMPLATE = `Ты помощник бармена кальянной. Твоя задача — распарсить голосовую команду мастера и вернуть JSON.
 
 Доступные ингредиенты (name — category):
-${INGREDIENTS_LIST}
+{{INGREDIENTS_LIST}}
 
 Доступные крепости (strength):
 - light = лёгкий, слабый
@@ -75,12 +82,13 @@ export async function POST(req: Request) {
   }
 
   try {
+    const systemPrompt = await buildSystemPrompt();
     const response = await openai.chat.completions.create({
       model: "gpt-4o-mini",
       temperature: 0,
       max_tokens: 500,
       messages: [
-        { role: "system", content: SYSTEM_PROMPT },
+        { role: "system", content: systemPrompt },
         { role: "user", content: transcript },
       ],
     });

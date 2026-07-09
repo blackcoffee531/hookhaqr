@@ -39,6 +39,26 @@ model ScanEvent {
   @@index([createdAt])
 }
 
+model IngredientCategory {
+  id        String           @id
+  name      String
+  emoji     String
+  color     String
+  order     Int
+  hidden    Boolean          @default(false)
+  createdAt DateTime         @default(now())
+  items     IngredientItem[]
+}
+
+model IngredientItem {
+  id         String             @id @default(cuid())
+  name       String
+  categoryId String
+  category   IngredientCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  order      Int
+  createdAt  DateTime           @default(now())
+}
+
 model Session {
   id          String   @id @default(cuid())
   deviceId    String
