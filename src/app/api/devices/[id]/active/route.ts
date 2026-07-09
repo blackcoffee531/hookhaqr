@@ -11,6 +11,8 @@ export async function GET(
     orderBy: { createdAt: "desc" },
     include: { device: true },
   });
+  prisma.scanEvent.create({ data: { deviceId: id } }).catch(() => {});
+
   if (!session) {
     return NextResponse.json({ session: null, device: null });
   }

@@ -21,12 +21,22 @@ model HookahModel {
 }
 
 model Device {
-  id          String    @id @default(cuid())
+  id          String       @id @default(cuid())
   name        String
   hookahModel String?
   image       String?
-  createdAt   DateTime  @default(now())
+  createdAt   DateTime     @default(now())
   sessions    Session[]
+  scanEvents  ScanEvent[]
+}
+
+model ScanEvent {
+  id        String   @id @default(cuid())
+  deviceId  String
+  device    Device   @relation(fields: [deviceId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
 }
 
 model Session {
