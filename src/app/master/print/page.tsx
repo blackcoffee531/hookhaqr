@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import QRCode from "react-qr-code";
 import { Loader2, Printer } from "lucide-react";
 
-const BASE_URL = "https://hookhaqr-production.up.railway.app";
+const BASE_URL = "https://www.canadahookha.ru";
 
 interface Device { id: string; name: string; }
 
