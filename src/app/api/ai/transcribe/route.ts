@@ -2,14 +2,14 @@ import { NextResponse } from "next/server";
 import OpenAI from "openai";
 import { isAuthed, unauthorized } from "@/lib/auth";
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-
 export async function POST(req: Request) {
   if (!await isAuthed()) return unauthorized();
 
   if (!process.env.OPENAI_API_KEY) {
     return NextResponse.json({ error: "OPENAI_API_KEY не настроен" }, { status: 500 });
   }
+
+  const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
   const formData = await req.formData();
   const audio = formData.get("audio") as File | null;

@@ -3,8 +3,6 @@ import OpenAI from "openai";
 import { prisma } from "@/lib/prisma";
 import { isAuthed, unauthorized } from "@/lib/auth";
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-
 const STRENGTH_MAP: Record<string, string> = {
   "лёгкий": "light",
   "легкий": "light",
@@ -73,6 +71,8 @@ export async function POST(req: Request) {
   if (!process.env.OPENAI_API_KEY) {
     return NextResponse.json({ error: "OPENAI_API_KEY не настроен" }, { status: 500 });
   }
+
+  const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
 
   // Fast path: если transcript содержит только крепость без ингредиентов через простой маппинг
   const lowerTranscript = transcript.toLowerCase();
