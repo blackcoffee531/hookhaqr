@@ -338,7 +338,33 @@ export default function QRPage() {
         >
           {/* Call master */}
      
-
+     {sessionId && (
+            <button
+              onClick={async () => {
+                if (masterCallSent) return;
+                setMasterCallSent(true);
+                await fetch(`/api/sessions/${sessionId}`, {
+                  method: "PUT",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ masterCalled: true }),
+                });
+              }}
+              disabled={masterCallSent}
+              className="w-full flex items-center justify-center gap-2.5 rounded-2xl py-4 font-bold text-base border transition-all active:scale-[0.97] disabled:opacity-70"
+              style={{
+                background: masterCallSent
+                  ? "rgba(251,146,60,0.1)"
+                  : "rgba(251,146,60,0.15)",
+                borderColor: masterCallSent
+                  ? "rgba(251,146,60,0.4)"
+                  : "rgba(251,146,60,0.6)",
+                color: "#fb923c",
+              }}
+            >
+              <BellRing className="w-5 h-5" />
+              {masterCallSent ? "✓ Мастер уведомлён" : "Позвать мастера"}
+            </button>
+          )}
           <button
             onClick={() => {
               setTipTapped(true);
@@ -355,6 +381,33 @@ export default function QRPage() {
             {tipTapped ? "Открываю…" : "Оставить чаевые"}
             <ExternalLink className="w-4 h-4 opacity-60" />
           </button>
+
+  {session.mixNotes ? (
+            <button
+              onClick={() => setShowRecipe(true)}
+              className="w-full flex items-center justify-center gap-2 rounded-2xl py-3.5 font-semibold text-sm border border-white/12 backdrop-blur transition-all active:scale-[0.97]"
+              style={{ background: "rgba(255,255,255,0.06)" }}
+            >
+              <ScrollText className="w-4 h-4 text-white/60" />
+              Посмотреть рецепт мастера
+            </button>
+          ) : (
+            <div className="space-y-2">
+              <button
+                onClick={() => {
+                  if (!requestSent) setShowMixInfo(true);
+                }}
+                disabled={requestSent}
+                className="w-full flex items-center justify-center gap-2 rounded-2xl py-3.5 font-semibold text-sm border border-white/12 backdrop-blur transition-all active:scale-[0.97] disabled:opacity-60"
+                style={{ background: "rgba(255,255,255,0.06)" }}
+              >
+                <Heart className="w-4 h-4 text-white/60" />
+                {requestSent
+                  ? "✓ Запрос отправлен мастеру"
+                  : "Мой микс подробно"}
+              </button>
+            </div>
+          )}
 
         
         </motion.div>
