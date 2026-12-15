@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { Prisma } from "@prisma/client";
 import { prisma } from "@/lib/prisma";
 import { sseEmitter } from "@/lib/sse";
 import { isAuthed, unauthorized } from "@/lib/auth";
@@ -32,26 +33,40 @@ export async function PUT(
     .some(v => v !== undefined);
   if (hasMasterFields && !await isAuthed()) return unauthorized();
 
-  const session = await prisma.session.update({
-    where: { id },
-    data: {
-      ...(strength !== undefined && { strength }),
-      ...(description !== undefined && { description }),
-      ...(mixNotes !== undefined && { mixNotes }),
-      ...(ingredients !== undefined && { ingredients: JSON.stringify(ingredients) }),
-      ...(tableNumber !== undefined && { tableNumber: tableNumber?.trim() || null }),
-      ...(isActive !== undefined && { isActive }),
-      ...(isPending !== undefined && { isPending }),
-      ...(mixRequested !== undefined && { mixRequested }),
-      ...(masterCalled !== undefined && { masterCalled }),
-    },
+  const mutation = isActive === false
+    ? prisma.session.delete({ where: { id } })
+    : prisma.session.update({
+        where: { id },
+        data: {
+          ...(strength !== undefined && { strength }),
+          ...(description !== undefined && { description }),
+          ...(mixNotes !== undefined && { mixNotes }),
+          ...(ingredients !== undefined && { ingredients: JSON.stringify(ingredients) }),
+          ...(tableNumber !== undefined && { tableNumber: tableNumber?.trim() || null }),
+          ...(isActive !== undefined && { isActive }),
+          ...(isPending !== undefined && { isPending }),
+          ...(mixRequested !== undefined && { mixRequested }),
+          ...(masterCalled !== undefined && { masterCalled }),
+        },
+      });
+  const session = await mutation.catch((error: unknown) => {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2025") {
+      return null;
+    }
+    throw error;
   });
+  if (!session) return NextResponse.json({ error: "Не найдено" }, { status: 404 });
 
   if (isActive === false) {
     sseEmitter.emit("session_created", {
       type: "session_created",
       deviceId: session.deviceId,
       sessionId: session.id,
+    });
+    return NextResponse.json({
+      ...session,
+      isActive: false,
+      ingredients: JSON.parse(session.ingredients),
     });
   }
 

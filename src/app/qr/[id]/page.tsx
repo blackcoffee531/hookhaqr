@@ -102,6 +102,22 @@ export default function QRPage() {
   const [tipTapped, setTipTapped] = useState(false);
   const [masterCallSent, setMasterCallSent] = useState(false);
 
+  const sendSessionRequest = async (type: "masterCalled" | "mixRequested") => {
+    if (!sessionId) return false;
+
+    const response = await fetch(`/api/sessions/${sessionId}`, {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ [type]: true }),
+    }).catch(() => null);
+
+    if (response?.status === 404) {
+      setSession(null);
+      setSessionId(null);
+    }
+    return response?.ok ?? false;
+  };
+
   const fetchSession = () =>
     fetch(`/api/devices/${id}/active`)
       .then((r) => r.json())
@@ -343,11 +359,7 @@ export default function QRPage() {
               onClick={async () => {
                 if (masterCallSent) return;
                 setMasterCallSent(true);
-                await fetch(`/api/sessions/${sessionId}`, {
-                  method: "PUT",
-                  headers: { "Content-Type": "application/json" },
-                  body: JSON.stringify({ masterCalled: true }),
-                });
+                setMasterCallSent(await sendSessionRequest("masterCalled"));
               }}
               disabled={masterCallSent}
               className="w-full flex items-center justify-center gap-2.5 rounded-2xl py-4 font-bold text-base border transition-all active:scale-[0.97] disabled:opacity-70"
@@ -612,12 +624,7 @@ export default function QRPage() {
                 onClick={async () => {
                   setShowMixInfo(false);
                   setRequestSent(true);
-                  if (sessionId)
-                    await fetch(`/api/sessions/${sessionId}`, {
-                      method: "PUT",
-                      headers: { "Content-Type": "application/json" },
-                      body: JSON.stringify({ mixRequested: true }),
-                    });
+                  setRequestSent(await sendSessionRequest("mixRequested"));
                 }}
                 className="w-full rounded-2xl py-4 font-bold text-base text-white transition-all active:scale-[0.98]"
                 style={{

@@ -15,23 +15,28 @@ export async function POST(req: Request) {
     );
   }
 
-  await prisma.session.updateMany({
-    where: { deviceId, isActive: true },
-    data: { isActive: false },
-  });
+  const session = await prisma.$transaction(async (tx) => {
+    // Serialize replacements for the same QR, even when both start with no session.
+    const devices = await tx.$queryRaw<{ id: string }[]>`
+      SELECT id FROM "Device" WHERE id = ${deviceId} FOR UPDATE
+    `;
+    if (!devices.length) return null;
 
-  const session = await prisma.session.create({
-    data: {
-      deviceId,
-      strength,
-      description: description?.trim() || null,
-      mixNotes: mixNotes?.trim() || null,
-      tableNumber: tableNumber?.trim() || null,
-      ingredients: JSON.stringify(ingredients),
-      isActive: true,
-      isPending: true,
-    },
+    await tx.session.deleteMany({ where: { deviceId } });
+    return tx.session.create({
+      data: {
+        deviceId,
+        strength,
+        description: description?.trim() || null,
+        mixNotes: mixNotes?.trim() || null,
+        tableNumber: tableNumber?.trim() || null,
+        ingredients: JSON.stringify(ingredients),
+        isActive: true,
+        isPending: true,
+      },
+    });
   });
+  if (!session) return NextResponse.json({ error: "QR не найден" }, { status: 404 });
 
   sseEmitter.emit("session_created", {
     type: "session_created",
