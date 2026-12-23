@@ -4,7 +4,9 @@ import { useEffect, useRef, useState } from "react";
 import QRCode from "react-qr-code";
 import { Download, Loader2, Printer } from "lucide-react";
 
-const BASE_URL = "https://www.canadahookha.ru";
+// Адрес, который зашивается в QR-коды. Задаётся при сборке (NEXT_PUBLIC_SITE_URL).
+// ВНИМАНИЕ: уже распечатанные QR-коды ведут на старый адрес — его домен должен продолжать работать.
+const BASE_URL = (process.env.NEXT_PUBLIC_SITE_URL || "https://www.canadahookha.ru").replace(/\/+$/, "");
 
 interface Device { id: string; name: string; }
 

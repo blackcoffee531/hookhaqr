@@ -353,8 +353,7 @@ export default function QRPage() {
           className="space-y-3"
         >
           {/* Call master */}
-     
-     {sessionId && (
+          {sessionId && (
             <button
               onClick={async () => {
                 if (masterCallSent) return;
@@ -377,6 +376,7 @@ export default function QRPage() {
               {masterCallSent ? "✓ Мастер уведомлён" : "Позвать мастера"}
             </button>
           )}
+
           <button
             onClick={() => {
               setTipTapped(true);
@@ -394,7 +394,7 @@ export default function QRPage() {
             <ExternalLink className="w-4 h-4 opacity-60" />
           </button>
 
-  {session.mixNotes ? (
+          {session.mixNotes ? (
             <button
               onClick={() => setShowRecipe(true)}
               className="w-full flex items-center justify-center gap-2 rounded-2xl py-3.5 font-semibold text-sm border border-white/12 backdrop-blur transition-all active:scale-[0.97]"
@@ -420,8 +420,6 @@ export default function QRPage() {
               </button>
             </div>
           )}
-
-        
         </motion.div>
 
         <p className="text-center text-[11px] text-white/15 mt-6 tracking-wide">
