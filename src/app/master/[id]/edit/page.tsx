@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import StrengthPicker from "@/components/master/StrengthPicker";
 import IngredientPicker from "@/components/master/IngredientPicker";
-import VoiceButton from "@/components/master/VoiceButton";
 import type { Ingredient } from "@/lib/ingredients";
 import { ArrowLeft, Loader2, CheckCircle2, Pencil } from "lucide-react";
 import Link from "next/link";
@@ -140,21 +139,6 @@ export default function MasterEditPage() {
 
       {/* Form */}
       <div className="flex-1 overflow-y-auto px-4 py-5 space-y-6">
-
-        {/* Voice input */}
-        <div className="flex flex-col items-center py-2">
-          <p className="text-[11px] text-white/35 uppercase tracking-[0.2em] font-semibold mb-3">
-            Голосовой ввод
-          </p>
-          <VoiceButton
-            onResult={({ ingredients: ing, strength: str, tableNumber: tbl, description: desc }) => {
-              if (ing.length) setIngredients(ing);
-              if (str) setStrength(str);
-              if (tbl !== null) setTableNumber(tbl);
-              if (desc !== null) setDescription(desc);
-            }}
-          />
-        </div>
 
         {/* Strength */}
         <div>
